@@ -1,39 +1,74 @@
 import { useState } from "react";
 import { formatCurrency } from "../utils/formatCurrency";
 import Button from "./Button";
+import { ReimbursementPrint } from "./ReimbursementPrint";
 import { ApprovalProgressLine } from "./ApprovalProgressLine";
+import { ProcurementSettlementForm } from "./ProcurementSettlementForm";
 
 export function ReimbursementDetailModal({
   reimbursement,
   onClose,
   onApprove,
   onReject,
+  onSettle,
 }) {
   const [notes, setNotes] = useState("");
 
   if (!reimbursement) return null;
 
+  const isProcurement = reimbursement.type === "procurement";
+  const settlement = reimbursement.settlement;
+
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-card border border-border rounded-2xl max-w-2xl w-full p-6 shadow-xl space-y-6 my-8">
-        <div className="flex items-start justify-between border-b border-border pb-4">
+    <>
+    {reimbursement.status === "approved" && (
+      <ReimbursementPrint reimbursement={reimbursement} />
+    )}
+    <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+      <div className="bg-card border border-border rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-xl">
+        <div className="shrink-0 flex items-start justify-between border-b border-border px-6 py-4">
           <div>
             <span className="text-xs font-medium text-muted-foreground">
-              Detail Pengajuan
+              {isProcurement ? "Detail Pengadaan" : "Detail Pengajuan"}
             </span>
             <h3 className="text-xl font-bold text-slate-900">
               {reimbursement.reimbursementId}
             </h3>
           </div>
-          <button
-            onClick={onClose}
-            className="text-slate-400 hover:text-slate-600 hover:bg-slate-100 p-1.5 rounded-lg transition-colors cursor-pointer"
-            aria-label="Tutup"
-          >
-            ✕
-          </button>
+          <div className="flex items-center gap-2">
+            {reimbursement.status === "approved" && (
+              <button
+                onClick={() => window.print()}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3 py-1.5 transition-colors cursor-pointer"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="w-4 h-4"
+                >
+                  <path d="M6 9V2h12v7" />
+                  <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                  <rect width="12" height="8" x="6" y="14" />
+                </svg>
+                Cetak
+              </button>
+            )}
+            <button
+              onClick={onClose}
+              className="text-slate-400 hover:text-slate-600 hover:bg-slate-100 p-1.5 rounded-lg transition-colors cursor-pointer"
+              aria-label="Tutup"
+            >
+              ✕
+            </button>
+          </div>
         </div>
 
+        <div className="flex-1 min-h-0 overflow-y-auto px-6 py-5 space-y-6">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
           <div>
             <p className="text-muted-foreground">Pengaju</p>
@@ -42,7 +77,9 @@ export function ReimbursementDetailModal({
             </p>
           </div>
           <div>
-            <p className="text-muted-foreground">Nominal</p>
+            <p className="text-muted-foreground">
+              {isProcurement ? "Dana Diajukan" : "Nominal"}
+            </p>
             <p className="font-bold text-primary text-base">
               {formatCurrency(reimbursement.amount)}
             </p>
@@ -53,6 +90,15 @@ export function ReimbursementDetailModal({
               {reimbursement.department}
             </p>
           </div>
+          {isProcurement ? (
+            <div>
+              <p className="text-muted-foreground">Tanggal Dana Dibutuhkan</p>
+              <p className="font-medium text-slate-900">
+                {reimbursement.neededDate || "-"}
+              </p>
+            </div>
+          ) : (
+            <>
           <div>
             <p className="text-muted-foreground">Nomor Invoice</p>
             <p className="font-medium text-slate-900">
@@ -67,6 +113,8 @@ export function ReimbursementDetailModal({
             <p className="text-muted-foreground">Tanggal Invoice</p>
             <p className="font-medium text-slate-900">{reimbursement.invoiceDate}</p>
           </div>
+            </>
+          )}
           <div>
             <p className="text-muted-foreground">Rekening Tujuan</p>
             <p className="font-medium text-slate-900">
@@ -80,7 +128,79 @@ export function ReimbursementDetailModal({
               {reimbursement.description}
             </p>
           </div>
+          {reimbursement.attachment && (
+            <div>
+              <p className="text-muted-foreground">Lampiran</p>
+              <a
+                href={reimbursement.attachment.url}
+                target="_blank"
+                rel="noreferrer"
+                className="font-medium text-indigo-600 hover:text-indigo-500 break-all"
+              >
+                {reimbursement.attachment.name}
+              </a>
+            </div>
+          )}
         </div>
+
+        {/* Procurement: laporan penggunaan dana */}
+        {isProcurement && reimbursement.status === "approved" && (
+          settlement ? (
+            <div className="border border-emerald-200 bg-emerald-50/60 rounded-2xl p-4 space-y-3">
+              <h4 className="text-sm font-semibold text-slate-900">
+                Laporan Penggunaan Dana
+              </h4>
+              <div className="grid grid-cols-3 gap-3 text-center text-xs">
+                <div className="rounded-xl bg-white border border-slate-200 p-2.5">
+                  <p className="text-slate-500">Dana Diterima</p>
+                  <p className="font-bold text-slate-900 mt-0.5">
+                    {formatCurrency(reimbursement.amount)}
+                  </p>
+                </div>
+                <div className="rounded-xl bg-white border border-slate-200 p-2.5">
+                  <p className="text-slate-500">Dana Terpakai</p>
+                  <p className="font-bold text-slate-900 mt-0.5">
+                    {formatCurrency(settlement.spentAmount)}
+                  </p>
+                </div>
+                <div className="rounded-xl bg-white border border-slate-200 p-2.5">
+                  <p className="text-slate-500">Sisa Dikembalikan</p>
+                  <p className="font-bold text-emerald-700 mt-0.5">
+                    {formatCurrency(settlement.remainingAmount)}
+                  </p>
+                </div>
+              </div>
+              <ul className="text-sm space-y-1">
+                {settlement.receipts.map((f, idx) => (
+                  <li key={`${f.name}-${idx}`}>
+                    <a
+                      href={f.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-medium text-indigo-600 hover:text-indigo-500 break-all"
+                    >
+                      Bon {idx + 1}: {f.name}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+              {settlement.notes && (
+                <p className="text-xs text-slate-600 italic">
+                  &ldquo;{settlement.notes}&rdquo;
+                </p>
+              )}
+            </div>
+          ) : onSettle ? (
+            <ProcurementSettlementForm
+              reimbursement={reimbursement}
+              onSubmit={onSettle}
+            />
+          ) : (
+            <p className="text-xs rounded-xl bg-amber-50 border border-amber-200 text-amber-800 px-4 py-3">
+              Menunggu pengaju melaporkan penggunaan dana.
+            </p>
+          )
+        )}
 
         {/* Approval Progress Line */}
         <div>
@@ -123,8 +243,10 @@ export function ReimbursementDetailModal({
             </div>
           </div>
         )}
+        </div>
       </div>
     </div>
+    </>
   );
 }
 

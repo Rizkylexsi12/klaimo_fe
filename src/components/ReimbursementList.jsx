@@ -60,6 +60,18 @@ export function ReimbursementList({ reimbursements = [], onSelect }) {
                   >
                     {badge.label}
                   </span>
+                  {item.type === "procurement" && (
+                    <span className="text-xs px-2.5 py-0.5 rounded-full border font-medium bg-indigo-50 text-indigo-700 border-indigo-200">
+                      Pengadaan
+                    </span>
+                  )}
+                  {item.type === "procurement" &&
+                    item.status === "approved" &&
+                    !item.settlement && (
+                      <span className="text-xs px-2.5 py-0.5 rounded-full border font-medium bg-amber-50 text-amber-700 border-amber-200">
+                        Menunggu laporan dana
+                      </span>
+                    )}
                 </div>
                 <p className="text-sm text-slate-700 line-clamp-2">
                   {item.description}

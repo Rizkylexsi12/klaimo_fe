@@ -26,6 +26,7 @@ function DashboardLayout() {
     const year = new Date().getFullYear();
     const count = reimbursements.length + 1;
     const newReimbursement = {
+      type: "reimbursement",
       ...data,
       reimbursementId: `KLMO-${year}-${count.toString().padStart(4, "0")}`,
       submittedBy: user?.name,
@@ -38,6 +39,14 @@ function DashboardLayout() {
     };
     setReimbursements([newReimbursement, ...reimbursements]);
     navigate("/reimbursements");
+  };
+
+  const handleSettle = (id, settlement) => {
+    const target = reimbursements.find((r) => r.id === id);
+    if (!target) return;
+    const updated = { ...target, settlement };
+    setReimbursements(reimbursements.map((r) => (r.id === id ? updated : r)));
+    setSelectedReimbursement(updated);
   };
 
   const decide = (id, notes, decision) => {
@@ -164,6 +173,12 @@ function DashboardLayout() {
         <ReimbursementDetailModal
           reimbursement={selectedReimbursement}
           onClose={() => setSelectedReimbursement(null)}
+          onSettle={
+            selectedReimbursement.submittedBy === user?.name ||
+            user?.role === "superuser"
+              ? handleSettle
+              : undefined
+          }
           onApprove={
             canApproveThisReimbursement(selectedReimbursement)
               ? (id, notes) => decide(id, notes, "approve")

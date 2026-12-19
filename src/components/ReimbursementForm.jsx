@@ -1,5 +1,6 @@
 import { useState } from "react";
 import Button from "./Button";
+import PdfUpload from "./PdfUpload";
 
 export function ReimbursementForm({ onSubmit }) {
   const today = new Date().toISOString().split("T")[0];
@@ -7,7 +8,7 @@ export function ReimbursementForm({ onSubmit }) {
     category: "transport",
     typeExpense: "operational",
     underPT: "pt-klaimo-indonesia",
-    department: "Marketing",
+    department: "marketing-sales",
     amount: "",
     accountType: "rekening",
     accountNumber: "",
@@ -18,6 +19,9 @@ export function ReimbursementForm({ onSubmit }) {
     description: "",
   });
 
+  const [attachment, setAttachment] = useState(null);
+  const [attachmentError, setAttachmentError] = useState("");
+
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
@@ -26,9 +30,19 @@ export function ReimbursementForm({ onSubmit }) {
   const handleFormSubmit = (e) => {
     e.preventDefault();
     if (!formData.amount || !formData.description) return;
+    if (!attachment) {
+      setAttachmentError("Lampiran invoice (PDF) wajib diunggah");
+      return;
+    }
 
     onSubmit({
       ...formData,
+      attachment: {
+        file: attachment,
+        name: attachment.name,
+        size: attachment.size,
+        url: URL.createObjectURL(attachment),
+      },
       id: Date.now(),
       status: "pending",
       submittedDate: new Date().toISOString(),
@@ -228,6 +242,21 @@ export function ReimbursementForm({ onSubmit }) {
             className={inputClass}
             required
           />
+        </div>
+
+        <div className="sm:col-span-2">
+          <PdfUpload
+            label="Lampiran Invoice / Bukti (PDF)"
+            required
+            file={attachment}
+            onChange={(f) => {
+              setAttachment(f);
+              if (f) setAttachmentError("");
+            }}
+          />
+          {attachmentError && (
+            <p className="text-xs text-red-500 mt-1.5">{attachmentError}</p>
+          )}
         </div>
       </div>
 
