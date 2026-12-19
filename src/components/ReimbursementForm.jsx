@@ -94,15 +94,16 @@ export function ReimbursementForm({ onSubmit }) {
           <label className="block text-sm font-medium text-slate-700 mb-1.5">
             Departemen
           </label>
-          <input
-            type="text"
+          <select
             name="department"
             value={formData.department}
             onChange={handleChange}
-            placeholder="Contoh: Marketing, Finance, IT"
             className={inputClass}
-            required
-          />
+          >
+            <option value="marketing-sales">Marketing & Sales</option>
+            <option value="hr-ga">HR & GA</option>
+            <option value="admin-finance">Admin & Finance</option>
+          </select>
         </div>
 
         <div>
@@ -144,8 +145,8 @@ export function ReimbursementForm({ onSubmit }) {
             name="date"
             value={formData.date}
             onChange={handleChange}
-            className={inputClass}
-            required
+            className={`${inputClass} disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed`}
+            disabled
           />
         </div>
 
@@ -175,6 +176,7 @@ export function ReimbursementForm({ onSubmit }) {
           >
             <option value="rekening">Rekening Bank</option>
             <option value="va">Virtual Account</option>
+            <option value="cash">Tunai</option>
           </select>
         </div>
 
@@ -185,17 +187,22 @@ export function ReimbursementForm({ onSubmit }) {
           <input
             type="text"
             name="accountNumber"
-            value={formData.accountNumber}
+            value={formData.accountType === 'cash' ? '' : formData.accountNumber}
             onChange={handleChange}
-            placeholder="Masukkan nomor rekening"
-            className={inputClass}
-            required
+            placeholder={
+              formData.accountType === 'cash'
+                ? 'Tidak perlu diisi untuk tunai'
+                : 'Masukkan nomor rekening'
+            }
+            disabled={formData.accountType === 'cash'}
+            required={formData.accountType !== 'cash'}
+            className={`${inputClass} disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed`}
           />
         </div>
 
         <div className="sm:col-span-2">
           <label className="block text-sm font-medium text-slate-700 mb-1.5">
-            Nama Pemilik Rekening
+            Nama Penerima
           </label>
           <input
             type="text"

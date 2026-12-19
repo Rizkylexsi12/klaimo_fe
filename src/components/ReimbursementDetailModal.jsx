@@ -64,13 +64,17 @@ export function ReimbursementDetailModal({
             <p className="font-medium text-slate-900">{reimbursement.date}</p>
           </div>
           <div>
+            <p className="text-muted-foreground">Tanggal Invoice</p>
+            <p className="font-medium text-slate-900">{reimbursement.invoiceDate}</p>
+          </div>
+          <div>
             <p className="text-muted-foreground">Rekening Tujuan</p>
             <p className="font-medium text-slate-900">
               {reimbursement.accountType?.toUpperCase()} -{" "}
               {reimbursement.accountNumber} ({reimbursement.accountName})
             </p>
           </div>
-          <div className="sm:col-span-2">
+          <div>
             <p className="text-muted-foreground">Deskripsi</p>
             <p className="font-medium text-slate-900 mt-0.5">
               {reimbursement.description}

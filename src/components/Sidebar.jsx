@@ -1,8 +1,7 @@
+import { NavLink } from "react-router";
 import { User, LogOut, X } from "./Icons";
 
 export function Sidebar({
-  activeTab,
-  onSelectTab,
   searchQuery = "",
   onSearchChange,
   user,
@@ -15,39 +14,30 @@ export function Sidebar({
     {
       title: "DASHBOARD",
       items: [
-        { id: "dashboard", label: "Overview" },
-        { id: "tasks", label: "Your tasks" },
+        { to: "/dashboard", label: "Overview" },
+        { to: "/tasks", label: "Your tasks" },
       ],
     },
     {
       title: "REIMBURSEMENT",
       items: [
-        { id: "list", label: "Daftar Pengajuan" },
-        { id: "pending", label: "Menunggu Approval" },
-        { id: "approved", label: "Disetujui" },
-        { id: "rejected", label: "Ditolak" },
-        { id: "invoices", label: "Invoices" },
+        { to: "/reimbursements", label: "Daftar Pengajuan", end: true },
+        { to: "/reimbursements/pending", label: "Menunggu Approval" },
+        { to: "/reimbursements/approved", label: "Disetujui" },
+        { to: "/reimbursements/rejected", label: "Ditolak" },
+        { to: "/invoices", label: "Invoices" },
       ],
     },
     {
       title: "MANAGE",
       items: [
-        { id: "categories", label: "Kategori Biaya" },
-        { id: "companies", label: "Daftar Perusahaan" },
-        { id: "budgets", label: "Budgets" },
-        { id: "reporting", label: "Reporting" },
+        { to: "/categories", label: "Kategori Biaya" },
+        { to: "/companies", label: "Daftar Perusahaan" },
+        { to: "/budgets", label: "Budgets" },
+        { to: "/reporting", label: "Reporting" },
       ],
     },
   ];
-
-  const handleNavClick = (id) => {
-    if (onSelectTab) {
-      onSelectTab(id);
-    }
-    if (onCloseMobile) {
-      onCloseMobile();
-    }
-  };
 
   return (
     <>
@@ -60,9 +50,8 @@ export function Sidebar({
       )}
 
       <aside
-        className={`fixed lg:sticky top-0 left-0 z-50 h-screen w-64 shrink-0 bg-[#eef4fb] border-r border-slate-200/80 flex flex-col justify-between px-5 py-6 overflow-y-auto transition-transform duration-200 ${
-          isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
-        }`}
+        className={`fixed lg:sticky top-0 left-0 z-50 h-screen w-64 shrink-0 bg-[#eef4fb] border-r border-slate-200/80 flex flex-col justify-between px-5 py-6 overflow-y-auto transition-transform duration-200 ${isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+          }`}
       >
         <div>
           {/* Brand Logo */}
@@ -73,10 +62,10 @@ export function Sidebar({
               </div>
               <div className="leading-tight">
                 <span className="block text-base font-extrabold text-[#1e3a5f] tracking-tight">
-                  klaimo
+                  Klaimo
                 </span>
                 <span className="block text-sm font-bold text-[#2573d9] -mt-0.5">
-                  procure
+                  E-Reimbursement
                 </span>
               </div>
             </div>
@@ -104,13 +93,13 @@ export function Sidebar({
           </div>
 
           {/* Primary Action Button */}
-          <button
-            type="button"
-            onClick={() => handleNavClick("new")}
-            className="w-full mb-7 rounded-lg bg-[#2573d9] hover:bg-[#1d63bf] active:bg-[#1956a8] text-white font-semibold text-xs py-2.5 px-4 shadow-xs transition-colors cursor-pointer"
+          <NavLink
+            to="/reimbursements/new"
+            onClick={onCloseMobile}
+            className="block text-center w-full mb-7 rounded-lg bg-[#2573d9] hover:bg-[#1d63bf] active:bg-[#1956a8] text-white font-semibold text-xs py-2.5 px-4 shadow-xs transition-colors"
           >
             + Create new order
-          </button>
+          </NavLink>
 
           {/* Navigation Groups */}
           <div className="space-y-6">
@@ -120,24 +109,23 @@ export function Sidebar({
                   {section.title}
                 </p>
                 <ul className="space-y-0.5">
-                  {section.items.map((item) => {
-                    const isActive = activeTab === item.id;
-                    return (
-                      <li key={item.id}>
-                        <button
-                          type="button"
-                          onClick={() => handleNavClick(item.id)}
-                          className={`w-full text-left px-3 py-2 rounded-lg text-xs transition-colors cursor-pointer ${
-                            isActive
-                              ? "bg-[#d4e3f9] text-[#162d4c] font-semibold"
-                              : "text-slate-600 hover:bg-[#e2ecf8] hover:text-slate-900 font-medium"
-                          }`}
-                        >
-                          {item.label}
-                        </button>
-                      </li>
-                    );
-                  })}
+                  {section.items.map((item) => (
+                    <li key={item.to}>
+                      <NavLink
+                        to={item.to}
+                        end={item.end}
+                        onClick={onCloseMobile}
+                        className={({ isActive }) =>
+                          `block w-full text-left px-3 py-2 rounded-lg text-xs transition-colors ${isActive
+                            ? "bg-[#d4e3f9] text-[#162d4c] font-semibold"
+                            : "text-slate-600 hover:bg-[#e2ecf8] hover:text-slate-900 font-medium"
+                          }`
+                        }
+                      >
+                        {item.label}
+                      </NavLink>
+                    </li>
+                  ))}
                 </ul>
               </div>
             ))}
