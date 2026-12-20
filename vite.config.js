@@ -10,4 +10,10 @@ export default defineConfig({
     babel({ presets: [reactCompilerPreset()] }),
     tailwindcss()
   ],
+  server: {
+    allowedHosts: [
+      '365d-114-124-143-8.ngrok-free.app',
+      '.ngrok-free.app', // opsional: izinkan semua subdomain ngrok-free.app saat dev
+    ],
+  },
 })

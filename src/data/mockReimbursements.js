@@ -43,8 +43,8 @@ export const initialReimbursements = [
         approvedAt: "2026-05-26T09:00:00",
       },
       {
-        role: "direktur_utama",
-        label: "Direktur Utama",
+        role: "cashier_non_tunai",
+        label: "Cashier Non Tunai",
         status: "completed",
         approver: "Joko Direktur",
         approvedAt: "2026-05-26T15:00:00",
@@ -82,7 +82,7 @@ export const initialReimbursements = [
       },
       { role: "finance", label: "Finance", status: "current" },
       { role: "cfo", label: "CFO", status: "pending" },
-      { role: "direktur_utama", label: "Direktur Utama", status: "pending" },
+      { role: "cashier_non_tunai", label: "Cashier Non Tunai", status: "pending" },
     ],
   },
   {
@@ -130,8 +130,8 @@ export const initialReimbursements = [
         notes: "OK",
       },
       {
-        role: "direktur_utama",
-        label: "Direktur Utama",
+        role: "cashier_non_tunai",
+        label: "Cashier Non Tunai",
         status: "completed",
         approver: "Joko Direktur",
         approvedAt: "2026-05-22T09:00:00",

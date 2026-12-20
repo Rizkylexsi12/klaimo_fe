@@ -1,21 +1,27 @@
 import { useState } from "react";
 import Button from "./Button";
 import PdfUpload from "./PdfUpload";
+import ItemDetailsTable from "./ItemDetailsTable";
+import { formatCurrency } from "../utils/formatCurrency";
 
-export function ProcurementForm({ onSubmit }) {
+export function ProcurementForm({ onSubmit, defaultCompany, budgets, user }) {
   const today = new Date().toISOString().split("T")[0];
   const [formData, setFormData] = useState({
     category: "office",
-    underPT: "pt-klaimo-indonesia",
+    underPT: defaultCompany || "pt-klaimo-indonesia",
     department: "marketing-sales",
     amount: "",
     neededDate: today,
-    accountType: "rekening",
-    accountNumber: "",
-    accountName: "",
+    accountType: user?.accountType || "rekening",
+    accountNumber: user?.accountNumber || "",
+    accountName: user?.accountName || "",
     description: "",
   });
   const [attachment, setAttachment] = useState(null);
+  const [items, setItems] = useState([{ name: "", qty: 1, unitPrice: "" }]);
+  const budget = budgets?.find((b) => b.category === formData.category);
+  const exceedsBudget =
+    budget && Number(formData.amount) > budget.remaining;
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -25,9 +31,14 @@ export function ProcurementForm({ onSubmit }) {
   const handleFormSubmit = (e) => {
     e.preventDefault();
     if (!formData.amount || !formData.description) return;
+    if (exceedsBudget) return;
 
     onSubmit({
       ...formData,
+      items: items.map((item) => ({
+        ...item,
+        totalPrice: (Number(item.qty) || 0) * (Number(item.unitPrice) || 0),
+      })),
       type: "procurement",
       typeExpense: "procurement",
       date: today,
@@ -35,11 +46,11 @@ export function ProcurementForm({ onSubmit }) {
       invoiceNumber: "-",
       attachment: attachment
         ? {
-            file: attachment,
-            name: attachment.name,
-            size: attachment.size,
-            url: URL.createObjectURL(attachment),
-          }
+          file: attachment,
+          name: attachment.name,
+          size: attachment.size,
+          url: URL.createObjectURL(attachment),
+        }
         : null,
       settlement: null,
       id: Date.now(),
@@ -57,32 +68,33 @@ export function ProcurementForm({ onSubmit }) {
   return (
     <form onSubmit={handleFormSubmit} className="space-y-5">
       <div className="rounded-xl bg-indigo-50 border border-indigo-100 px-4 py-3 text-xs text-indigo-800">
-        Pengadaan adalah permintaan dana di muka. Setelah disetujui dan dana
-        cair, Anda wajib melaporkan penggunaan dana dengan mengunggah bon dan
-        mengisi sisa dana yang dikembalikan.
+        Procurement is an advance fund request. Once approved and disbursed,
+        you must report fund usage by uploading receipts and entering any
+        remaining amount to be returned.
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label className={labelClass}>Kategori Pengadaan</label>
+          <label className={labelClass}>Procurement Category</label>
           <select
             name="category"
             value={formData.category}
             onChange={handleChange}
             className={inputClass}
           >
-            <option value="office">Perlengkapan Kantor</option>
-            <option value="transport">Transportasi</option>
-            <option value="meals">Konsumsi / Meals</option>
-            <option value="medical">Kesehatan / Medis</option>
-            <option value="other">Lainnya</option>
+            <option value="office">Office Supplies</option>
+            <option value="transport">Transport</option>
+            <option value="meals">Meals &amp; Beverages</option>
+            <option value="medical">Medical</option>
+            <option value="other">Other</option>
           </select>
         </div>
 
         <div>
-          <label className={labelClass}>Perusahaan (PT)</label>
+          <label className={labelClass}>Company (PT)</label>
           <select
             name="underPT"
+            disabled={Boolean(defaultCompany)}
             value={formData.underPT}
             onChange={handleChange}
             className={inputClass}
@@ -93,7 +105,7 @@ export function ProcurementForm({ onSubmit }) {
         </div>
 
         <div>
-          <label className={labelClass}>Departemen</label>
+          <label className={labelClass}>Department</label>
           <select
             name="department"
             value={formData.department}
@@ -107,7 +119,7 @@ export function ProcurementForm({ onSubmit }) {
         </div>
 
         <div>
-          <label className={labelClass}>Tanggal Dana Dibutuhkan</label>
+          <label className={labelClass}>Date Needed</label>
           <input
             type="date"
             name="neededDate"
@@ -119,36 +131,22 @@ export function ProcurementForm({ onSubmit }) {
           />
         </div>
 
-        <div className="sm:col-span-2">
-          <label className={labelClass}>Dana yang Diajukan (Rp)</label>
-          <input
-            type="number"
-            min="1"
-            name="amount"
-            value={formData.amount}
-            onChange={handleChange}
-            placeholder="Contoh: 5000000"
-            className={inputClass}
-            required
-          />
-        </div>
-
         <div>
-          <label className={labelClass}>Tipe Akun Pencairan</label>
+          <label className={labelClass}>Disbursement Account Type</label>
           <select
             name="accountType"
             value={formData.accountType}
             onChange={handleChange}
             className={inputClass}
           >
-            <option value="rekening">Rekening Bank</option>
+            <option value="rekening">Bank Account</option>
             <option value="va">Virtual Account</option>
-            <option value="cash">Tunai</option>
+            <option value="cash">Cash</option>
           </select>
         </div>
 
         <div>
-          <label className={labelClass}>Nomor Rekening / VA</label>
+          <label className={labelClass}>Account Number / VA</label>
           <input
             type="text"
             name="accountNumber"
@@ -156,8 +154,8 @@ export function ProcurementForm({ onSubmit }) {
             onChange={handleChange}
             placeholder={
               formData.accountType === "cash"
-                ? "Tidak perlu diisi untuk tunai"
-                : "Masukkan nomor rekening"
+                ? "Not required for cash"
+                : "Enter account number"
             }
             disabled={formData.accountType === "cash"}
             required={formData.accountType !== "cash"}
@@ -166,34 +164,53 @@ export function ProcurementForm({ onSubmit }) {
         </div>
 
         <div className="sm:col-span-2">
-          <label className={labelClass}>Nama Penerima Dana</label>
+          <label className={labelClass}>Recipient Name</label>
           <input
             type="text"
             name="accountName"
             value={formData.accountName}
             onChange={handleChange}
-            placeholder="Nama penerima dana"
+            placeholder="Recipient name"
             className={inputClass}
             required
           />
         </div>
 
         <div className="sm:col-span-2">
-          <label className={labelClass}>Keperluan &amp; Rincian Pengadaan</label>
+          <label className={labelClass}>Purpose &amp; Procurement Details</label>
           <textarea
             name="description"
             rows={4}
             value={formData.description}
             onChange={handleChange}
-            placeholder="Jelaskan barang/jasa yang akan diadakan, jumlah, dan perkiraan harga..."
+            placeholder="Describe the items/services to be procured, quantities, and estimated cost..."
             className={inputClass}
             required
           />
         </div>
 
         <div className="sm:col-span-2">
+          <ItemDetailsTable items={items} onChange={setItems} />
+        </div>
+
+        <div className="sm:col-span-2 flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+          <span className="text-sm font-medium text-slate-700">
+            Total Price
+          </span>
+          <span className="text-base font-bold text-slate-900">
+            {formatCurrency(
+              items.reduce(
+                (sum, item) =>
+                  sum + (Number(item.qty) || 0) * (Number(item.unitPrice) || 0),
+                0
+              )
+            )}
+          </span>
+        </div>
+
+        <div className="sm:col-span-2">
           <PdfUpload
-            label="Dokumen Pendukung, mis. penawaran (PDF, opsional)"
+            label="Supporting Document, e.g. quotation (PDF, optional)"
             file={attachment}
             onChange={setAttachment}
           />
@@ -201,7 +218,7 @@ export function ProcurementForm({ onSubmit }) {
       </div>
 
       <div className="flex justify-end pt-2">
-        <Button type="submit">Ajukan Dana Pengadaan</Button>
+        <Button type="submit">Submit Procurement Request</Button>
       </div>
     </form>
   );

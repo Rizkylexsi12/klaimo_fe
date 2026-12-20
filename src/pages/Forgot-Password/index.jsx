@@ -35,11 +35,11 @@ function ForgotPassword() {
           <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-indigo-600 text-white font-bold text-xl mb-4 shadow-sm">
             K
           </div>
-          <h1 className="text-2xl font-bold text-slate-900">Lupa Password?</h1>
+          <h1 className="text-2xl font-bold text-slate-900">Forgot Password?</h1>
           <p className="text-sm text-slate-500 mt-1">
             {submittedEmail
-              ? "Tautan pemulihan password telah dikirim ke email Anda"
-              : "Masukkan email yang terdaftar dan kami akan mengirimkan tautan untuk mereset password Anda"}
+              ? "A password reset link has been sent to your email"
+              : "Enter your registered email and we will send you a link to reset your password"}
           </p>
         </div>
 
@@ -47,9 +47,9 @@ function ForgotPassword() {
           <div className="space-y-5">
             <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-4 text-center">
               <p className="text-sm text-emerald-800">
-                Kami telah mengirimkan instruksi reset password ke{" "}
-                <span className="font-semibold">{submittedEmail}</span>. Silakan
-                periksa kotak masuk atau folder spam Anda.
+                We have sent password reset instructions to{" "}
+                <span className="font-semibold">{submittedEmail}</span>. Please
+                check your inbox or spam folder.
               </p>
             </div>
 
@@ -59,7 +59,7 @@ function ForgotPassword() {
               fullWidth
               onClick={handleResend}
             >
-              Kirim Ulang dengan Email Lain
+              Resend with Another Email
             </Button>
           </div>
         ) : (
@@ -72,30 +72,30 @@ function ForgotPassword() {
               id="email"
               label="Email"
               type="email"
-              placeholder="nama@email.com"
+              placeholder="name@email.com"
               error={errors.email?.message}
               {...register("email", {
-                required: "Email wajib diisi",
+                required: "Email is required",
                 pattern: {
                   value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-                  message: "Format email tidak valid",
+                  message: "Invalid email format",
                 },
               })}
             />
 
             <Button type="submit" fullWidth isLoading={isSubmitting}>
-              Kirim Link Reset Password
+              Send Reset Link
             </Button>
           </form>
         )}
 
         <p className="mt-6 text-center text-sm text-slate-600">
-          Ingat password Anda?{" "}
+          Remember your password?{" "}
           <Link
             to="/sign-in"
             className="font-semibold text-indigo-600 hover:text-indigo-500"
           >
-            Kembali ke Sign In
+            Back to Sign In
           </Link>
         </p>
       </div>

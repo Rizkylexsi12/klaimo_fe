@@ -1,9 +1,11 @@
 import { useForm } from "react-hook-form";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import Input from "../../components/Input";
 import Button from "../../components/Button";
 
 function Signin() {
+  const navigate = useNavigate();
+
   const {
     register,
     handleSubmit,
@@ -17,6 +19,7 @@ function Signin() {
 
   const onSubmit = async (data) => {
     console.log("Sign in data:", data);
+    navigate("/dashboard");
   };
 
   return (
@@ -27,10 +30,10 @@ function Signin() {
             K
           </div>
           <h1 className="text-2xl font-bold text-slate-900">
-            Selamat Datang Kembali
+            Welcome Back
           </h1>
           <p className="text-sm text-slate-500 mt-1">
-            Silakan masuk ke akun Klaimo Anda
+            Please sign in to your Klaimo account
           </p>
         </div>
 
@@ -39,13 +42,13 @@ function Signin() {
             id="email"
             label="Email"
             type="email"
-            placeholder="nama@email.com"
+            placeholder="name@email.com"
             error={errors.email?.message}
             {...register("email", {
-              required: "Email wajib diisi",
+              required: "Email is required",
               pattern: {
                 value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-                message: "Format email tidak valid",
+                message: "Invalid email format",
               },
             })}
           />
@@ -54,13 +57,13 @@ function Signin() {
             id="password"
             label="Password"
             type="password"
-            placeholder="Masukkan password"
+            placeholder="Enter your password"
             error={errors.password?.message}
             {...register("password", {
-              required: "Password wajib diisi",
+              required: "Password is required",
               minLength: {
                 value: 6,
-                message: "Password minimal 6 karakter",
+                message: "Password must be at least 6 characters",
               },
             })}
           />
@@ -71,13 +74,13 @@ function Signin() {
                 type="checkbox"
                 className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
               />
-              <span>Ingat saya</span>
+              <span>Remember me</span>
             </label>
             <Link
               to="/forgot-password"
               className="font-medium text-indigo-600 hover:text-indigo-500"
             >
-              Lupa password?
+              Forgot password?
             </Link>
           </div>
 
@@ -85,16 +88,6 @@ function Signin() {
             Sign In
           </Button>
         </form>
-
-        <p className="mt-6 text-center text-sm text-slate-600">
-          Belum punya akun?{" "}
-          <Link
-            to="/sign-up"
-            className="font-semibold text-indigo-600 hover:text-indigo-500"
-          >
-            Daftar sekarang
-          </Link>
-        </p>
       </div>
     </div>
   );

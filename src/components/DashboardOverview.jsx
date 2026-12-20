@@ -89,11 +89,17 @@ export function DashboardOverview({
   user,
   onSelectReimbursement,
 }) {
-  const totalCount = reimbursements.length;
-  const approvedList = reimbursements.filter((r) => r.status === "approved");
-  const pendingList = reimbursements.filter((r) => r.status === "pending");
+  const isStaff = user?.role === "staff";
+  const scopedReimbursements = isStaff
+    ? reimbursements.filter((r) => r.submittedBy === user?.name)
+    : reimbursements;
 
-  const totalAmount = reimbursements.reduce(
+  const totalCount = scopedReimbursements.length;
+  const approvedList = scopedReimbursements.filter((r) => r.status === "approved");
+  const pendingList = scopedReimbursements.filter((r) => r.status === "pending");
+  const rejectedList = scopedReimbursements.filter((r) => r.status === "rejected");
+
+  const totalAmount = scopedReimbursements.reduce(
     (sum, r) => sum + (Number(r.amount) || 0),
     0
   );
@@ -101,29 +107,60 @@ export function DashboardOverview({
     (sum, r) => sum + (Number(r.amount) || 0),
     0
   );
+  const pendingAmount = pendingList.reduce(
+    (sum, r) => sum + (Number(r.amount) || 0),
+    0
+  );
+  const rejectedAmount = rejectedList.reduce(
+    (sum, r) => sum + (Number(r.amount) || 0),
+    0
+  );
 
-  const stats = [
-    {
-      title: "SPEND THIS MONTH",
-      value: formatCurrency(totalAmount),
-      trend: "4.2% lower",
-    },
-    {
-      title: "ORDERS THIS MONTH",
-      value: totalCount,
-      trend: "12% higher",
-    },
-    {
-      title: "INVOICES THIS MONTH",
-      value: formatCurrency(approvedAmount),
-      trend: "On track",
-    },
-    {
-      title: "POTENTIAL SAVINGS",
-      value: "Review",
-      trend: `${pendingList.length} opportunities`,
-    },
-  ];
+  const stats = isStaff
+    ? [
+        {
+          title: "MY TOTAL REQUESTS",
+          value: totalCount,
+          trend: formatCurrency(totalAmount),
+        },
+        {
+          title: "APPROVED",
+          value: approvedList.length,
+          trend: formatCurrency(approvedAmount),
+        },
+        {
+          title: "AWAITING APPROVAL",
+          value: pendingList.length,
+          trend: formatCurrency(pendingAmount),
+        },
+        {
+          title: "REJECTED",
+          value: rejectedList.length,
+          trend: formatCurrency(rejectedAmount),
+        },
+      ]
+    : [
+        {
+          title: "SPEND THIS MONTH",
+          value: formatCurrency(totalAmount),
+          trend: "4.2% lower",
+        },
+        {
+          title: "ORDERS THIS MONTH",
+          value: totalCount,
+          trend: "12% higher",
+        },
+        {
+          title: "INVOICES THIS MONTH",
+          value: formatCurrency(approvedAmount),
+          trend: "On track",
+        },
+        {
+          title: "POTENTIAL SAVINGS",
+          value: "Review",
+          trend: `${pendingList.length} opportunities`,
+        },
+      ];
 
   // Calculate category distribution for the donut chart
   const categoryColors = ["#2678e4", "#3cb49b", "#78a2dc", "#c7d7eb"];
@@ -135,7 +172,7 @@ export function DashboardOverview({
   ];
 
   const categoryTotals = rawCategories.map((cat) => {
-    const sum = reimbursements
+    const sum = scopedReimbursements
       .filter((r) =>
         cat.key === "other"
           ? !["meals", "office", "transport"].includes(r.category)
@@ -230,7 +267,7 @@ export function DashboardOverview({
           </h2>
 
           <div className="divide-y divide-slate-100">
-            {reimbursements.slice(0, 5).map((item) => {
+            {scopedReimbursements.slice(0, 5).map((item) => {
               const badge = STATUS_BADGE[item.status] || STATUS_BADGE.pending;
               return (
                 <div

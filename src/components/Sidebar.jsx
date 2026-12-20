@@ -21,20 +21,23 @@ export function Sidebar({
     {
       title: "REIMBURSEMENT",
       items: [
-        { to: "/reimbursements", label: "Daftar Pengajuan", end: true },
-        { to: "/reimbursements/pending", label: "Menunggu Approval" },
-        { to: "/reimbursements/approved", label: "Disetujui" },
-        { to: "/reimbursements/rejected", label: "Ditolak" },
+        { to: "/reimbursements", label: "Requests List", end: true },
         { to: "/invoices", label: "Invoices" },
       ],
     },
     {
       title: "MANAGE",
       items: [
-        { to: "/categories", label: "Kategori Biaya" },
-        { to: "/companies", label: "Daftar Perusahaan" },
+        { to: "/categories", label: "Expense Categories" },
+        { to: "/companies", label: "Companies" },
         { to: "/budgets", label: "Budgets" },
         { to: "/reporting", label: "Reporting" },
+      ],
+    },
+    {
+      title: "Others",
+      items: [
+        { to: "/loan", label: "Loans" },
       ],
     },
   ];
@@ -74,7 +77,7 @@ export function Sidebar({
               <button
                 onClick={onCloseMobile}
                 className="lg:hidden p-1.5 rounded-lg text-slate-500 hover:bg-slate-200/60"
-                aria-label="Tutup menu"
+                aria-label="Close menu"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -103,32 +106,37 @@ export function Sidebar({
 
           {/* Navigation Groups */}
           <div className="space-y-6">
-            {sections.map((section) => (
-              <div key={section.title}>
-                <p className="px-2.5 mb-2 text-[10px] font-bold tracking-wider text-slate-400 uppercase">
-                  {section.title}
-                </p>
-                <ul className="space-y-0.5">
-                  {section.items.map((item) => (
-                    <li key={item.to}>
-                      <NavLink
-                        to={item.to}
-                        end={item.end}
-                        onClick={onCloseMobile}
-                        className={({ isActive }) =>
-                          `block w-full text-left px-3 py-2 rounded-lg text-xs transition-colors ${isActive
-                            ? "bg-[#d4e3f9] text-[#162d4c] font-semibold"
-                            : "text-slate-600 hover:bg-[#e2ecf8] hover:text-slate-900 font-medium"
-                          }`
-                        }
-                      >
-                        {item.label}
-                      </NavLink>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
+            {sections
+              .filter(
+                (section) =>
+                  !(user?.role === "staff" && section.title === "MANAGE")
+              )
+              .map((section) => (
+                <div key={section.title}>
+                  <p className="px-2.5 mb-2 text-[10px] font-bold tracking-wider text-slate-400 uppercase">
+                    {section.title}
+                  </p>
+                  <ul className="space-y-0.5">
+                    {section.items.map((item) => (
+                      <li key={item.to}>
+                        <NavLink
+                          to={item.to}
+                          end={item.end}
+                          onClick={onCloseMobile}
+                          className={({ isActive }) =>
+                            `block w-full text-left px-3 py-2 rounded-lg text-xs transition-colors ${isActive
+                              ? "bg-[#d4e3f9] text-[#162d4c] font-semibold"
+                              : "text-slate-600 hover:bg-[#e2ecf8] hover:text-slate-900 font-medium"
+                            }`
+                          }
+                        >
+                          {item.label}
+                        </NavLink>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
           </div>
         </div>
 

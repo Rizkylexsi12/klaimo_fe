@@ -5,6 +5,7 @@ import { Sidebar } from "./Sidebar";
 import { Profile } from "./Profile";
 import { ReimbursementDetailModal } from "./ReimbursementDetailModal";
 import { initialReimbursements } from "../data/mockReimbursements";
+import { budgetCategories } from "../data/budgetCategories";
 
 function DashboardLayout() {
   const navigate = useNavigate();
@@ -13,14 +14,23 @@ function DashboardLayout() {
     name: "Budi Staff",
     email: "budi@klaimo.id",
     role: "superuser",
+    employeeId: "EMP-2026-001",
+    birthDate: "1995-08-17",
+    accessibleCompanies: ["pt-klaimo-indonesia", "pt-klaimo-digital"],
+    accountType: "rekening",
+    accountNumber: "1234567890",
+    accountName: "Budi Staff",
   });
   const [searchQuery, setSearchQuery] = useState("");
   const [reimbursements, setReimbursements] = useState(initialReimbursements);
   const [selectedReimbursement, setSelectedReimbursement] = useState(null);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
+  const [budgetLimits, setBudgetLimits] = useState({});
 
-  const logout = () => navigate("/sign-in");
+  const logout = () => {
+    navigate("/sign-in");
+  };
 
   const handleSubmit = (data) => {
     const year = new Date().getFullYear();
@@ -34,7 +44,9 @@ function DashboardLayout() {
         { role: "hr", label: "HR", status: "current" },
         { role: "finance", label: "Finance", status: "pending" },
         { role: "cfo", label: "CFO", status: "pending" },
-        { role: "direktur_utama", label: "Direktur Utama", status: "pending" },
+        data.accountType === "cash"
+          ? { role: "cashier_tunai", label: "Cashier Tunai", status: "pending" }
+          : { role: "cashier_non_tunai", label: "Cashier Non Tunai", status: "pending" },
       ],
     };
     setReimbursements([newReimbursement, ...reimbursements]);
@@ -49,7 +61,7 @@ function DashboardLayout() {
     setSelectedReimbursement(updated);
   };
 
-  const decide = (id, notes, decision) => {
+  const decide = (id, notes, decision, file) => {
     const userRole = user?.role;
     if (!userRole || userRole === "staff") return;
 
@@ -68,6 +80,15 @@ function DashboardLayout() {
             approver: user?.name,
             approvedAt: new Date().toISOString(),
             notes,
+            ...(file
+              ? {
+                  attachment: {
+                    name: file.name,
+                    size: file.size,
+                    url: URL.createObjectURL(file),
+                  },
+                }
+              : {}),
           };
         });
 
@@ -123,6 +144,27 @@ function DashboardLayout() {
     );
   });
 
+  const budgetRows = budgetCategories.map((cat) => {
+    const limit = budgetLimits[cat.id] ?? cat.defaultBudget;
+    const used = reimbursements
+      .filter((r) => r.category === cat.id && r.status !== "rejected")
+      .reduce((sum, r) => sum + (Number(r.amount) || 0), 0);
+    return {
+      category: cat.id,
+      label: cat.label,
+      limit,
+      used,
+      remaining: Math.max(limit - used, 0),
+    };
+  });
+
+  const handleSetBudget = (categoryId, amount) => {
+    setBudgetLimits((prev) => ({
+      ...prev,
+      [categoryId]: amount,
+    }));
+  };
+
   return (
     <div className="min-h-screen bg-[#f6f9fc] flex">
       <Sidebar
@@ -162,6 +204,8 @@ function DashboardLayout() {
             context={{
               user,
               reimbursements: filteredReimbursements,
+              budgets: budgetRows,
+              onSetBudget: user?.role === "superuser" ? handleSetBudget : undefined,
               onSelect: setSelectedReimbursement,
               onSubmit: handleSubmit,
             }}
@@ -181,12 +225,12 @@ function DashboardLayout() {
           }
           onApprove={
             canApproveThisReimbursement(selectedReimbursement)
-              ? (id, notes) => decide(id, notes, "approve")
+              ? (id, notes, file) => decide(id, notes, "approve", file)
               : undefined
           }
           onReject={
             canApproveThisReimbursement(selectedReimbursement)
-              ? (id, notes) => decide(id, notes, "reject")
+              ? (id, notes, file) => decide(id, notes, "reject", file)
               : undefined
           }
         />
@@ -197,6 +241,9 @@ function DashboardLayout() {
           user={user}
           onChangeRole={(newRole) =>
             setUser((prev) => ({ ...prev, role: newRole }))
+          }
+          onUpdateProfile={(updates) =>
+            setUser((prev) => ({ ...prev, ...updates }))
           }
           onClose={() => setShowProfile(false)}
         />

@@ -2,17 +2,17 @@ import { createPortal } from "react-dom";
 import { formatCurrency } from "../utils/formatCurrency";
 
 const CATEGORY_LABELS = {
-  transport: "Transportasi",
-  office: "Perlengkapan Kantor",
-  meals: "Konsumsi / Meals",
-  medical: "Kesehatan / Medis",
-  other: "Lainnya",
+  transport: "Transport",
+  office: "Office Supplies",
+  meals: "Meals & Beverages",
+  medical: "Medical",
+  other: "Other",
 };
 
 const TYPE_LABELS = {
-  operational: "Operasional",
+  operational: "Operational",
   entertainment: "Entertainment",
-  project: "Kebutuhan Proyek",
+  project: "Project Expense",
 };
 
 const PT_LABELS = {
@@ -27,9 +27,9 @@ const DEPARTMENT_LABELS = {
 };
 
 const ACCOUNT_LABELS = {
-  rekening: "Transfer Rekening Bank",
+  rekening: "Bank Transfer",
   va: "Virtual Account",
-  cash: "Tunai",
+  cash: "Cash",
 };
 
 function formatDate(value, withTime = false) {
@@ -73,11 +73,11 @@ export function ReimbursementPrint({ reimbursement }) {
       <div className="flex items-start justify-between border-b-2 border-slate-900 pb-4">
         <div>
           <h1 className="text-xl font-extrabold tracking-tight">{company}</h1>
-          <p className="text-slate-500">Sistem Pengajuan Penggantian Biaya Klaimo</p>
+          <p className="text-slate-500">Klaimo Expense Reimbursement System</p>
         </div>
         <div className="text-right">
           <p className="text-[10px] uppercase tracking-widest text-slate-500">
-            Nomor Dokumen
+            Document Number
           </p>
           <p className="text-base font-bold">{r.reimbursementId}</p>
         </div>
@@ -86,45 +86,45 @@ export function ReimbursementPrint({ reimbursement }) {
       {/* Title */}
       <div className="text-center my-6">
         <h2 className="text-lg font-extrabold tracking-wide uppercase">
-          {isProcurement ? "Bukti Pencairan Dana Pengadaan" : "Bukti Penggantian Biaya"}
+          {isProcurement ? "Procurement Fund Disbursement Voucher" : "Expense Reimbursement Voucher"}
         </h2>
         <span className="inline-block mt-2 border-2 border-emerald-600 text-emerald-700 font-bold uppercase tracking-widest text-[11px] px-4 py-1 rounded">
-          Disetujui
+          Approved
         </span>
       </div>
 
       {/* Detail */}
       <section className="mb-5">
         <h3 className="font-bold uppercase text-[11px] tracking-wider text-slate-500 mb-1 border-b border-slate-300 pb-1">
-          Informasi Pengajuan
+          Request Information
         </h3>
         <table className="w-full">
           <tbody>
-            <Row label="Diajukan oleh">{r.submittedBy}</Row>
-            <Row label="Tanggal Pengajuan">
+            <Row label="Submitted By">{r.submittedBy}</Row>
+            <Row label="Submission Date">
               {formatDate(r.submittedDate || r.date)}
             </Row>
-            <Row label="Perusahaan">{company}</Row>
-            <Row label="Departemen">
+            <Row label="Company">{company}</Row>
+            <Row label="Department">
               {DEPARTMENT_LABELS[r.department] || r.department}
             </Row>
-            <Row label="Kategori">
+            <Row label="Category">
               {CATEGORY_LABELS[r.category] || r.category}
             </Row>
-            <Row label="Tipe Pengeluaran">
+            <Row label="Expense Type">
               {TYPE_LABELS[r.typeExpense] || r.typeExpense}
             </Row>
-            <Row label="Tanggal Transaksi">{formatDate(r.date)}</Row>
+            <Row label="Transaction Date">{formatDate(r.date)}</Row>
             {isProcurement ? (
-              <Row label="Tanggal Dibutuhkan">{formatDate(r.neededDate)}</Row>
+              <Row label="Date Needed">{formatDate(r.neededDate)}</Row>
             ) : (
               <>
-                <Row label="Nomor Invoice">{r.invoiceNumber}</Row>
-                <Row label="Tanggal Invoice">{formatDate(r.invoiceDate)}</Row>
+                <Row label="Invoice Number">{r.invoiceNumber}</Row>
+                <Row label="Invoice Date">{formatDate(r.invoiceDate)}</Row>
               </>
             )}
-            <Row label="Deskripsi">{r.description}</Row>
-            {r.attachment && <Row label="Lampiran">{r.attachment.name}</Row>}
+            <Row label="Description">{r.description}</Row>
+            {r.attachment && <Row label="Attachment">{r.attachment.name}</Row>}
           </tbody>
         </table>
       </section>
@@ -132,7 +132,7 @@ export function ReimbursementPrint({ reimbursement }) {
       {/* Amount */}
       <section className="mb-5 border-2 border-slate-900 rounded px-4 py-3 flex items-center justify-between">
         <span className="font-bold uppercase text-[11px] tracking-wider">
-          {isProcurement ? "Total Dana Disetujui" : "Total Penggantian"}
+          {isProcurement ? "Total Approved Funds" : "Total Reimbursement"}
         </span>
         <span className="text-xl font-extrabold">
           {formatCurrency(r.amount)}
@@ -142,13 +142,13 @@ export function ReimbursementPrint({ reimbursement }) {
       {/* Payment */}
       <section className="mb-5">
         <h3 className="font-bold uppercase text-[11px] tracking-wider text-slate-500 mb-1 border-b border-slate-300 pb-1">
-          Pembayaran
+          Payment Details
         </h3>
         <table className="w-full">
           <tbody>
-            <Row label="Metode">{ACCOUNT_LABELS[r.accountType] || r.accountType}</Row>
-            {!isCash && <Row label="Nomor Rekening / VA">{r.accountNumber}</Row>}
-            <Row label="Nama Penerima">{r.accountName}</Row>
+            <Row label="Method">{ACCOUNT_LABELS[r.accountType] || r.accountType}</Row>
+            {!isCash && <Row label="Account Number / VA">{r.accountNumber}</Row>}
+            <Row label="Recipient Name">{r.accountName}</Row>
           </tbody>
         </table>
       </section>
@@ -157,30 +157,30 @@ export function ReimbursementPrint({ reimbursement }) {
       {isProcurement && (
         <section className="mb-5 break-inside-avoid">
           <h3 className="font-bold uppercase text-[11px] tracking-wider text-slate-500 mb-1 border-b border-slate-300 pb-1">
-            Laporan Penggunaan Dana
+            Fund Usage Report
           </h3>
           {settlement ? (
             <table className="w-full">
               <tbody>
-                <Row label="Dana Diterima">{formatCurrency(r.amount)}</Row>
-                <Row label="Dana Terpakai">
+                <Row label="Funds Received">{formatCurrency(r.amount)}</Row>
+                <Row label="Amount Spent">
                   {formatCurrency(settlement.spentAmount)}
                 </Row>
-                <Row label="Sisa Dikembalikan">
+                <Row label="Remaining Returned">
                   {formatCurrency(settlement.remainingAmount)}
                 </Row>
-                <Row label="Bon Terlampir">
+                <Row label="Attached Receipts">
                   {settlement.receipts.map((f) => f.name).join(", ")}
                 </Row>
-                <Row label="Tanggal Laporan">
+                <Row label="Report Date">
                   {formatDate(settlement.reportedAt, true)}
                 </Row>
-                {settlement.notes && <Row label="Catatan">{settlement.notes}</Row>}
+                {settlement.notes && <Row label="Notes">{settlement.notes}</Row>}
               </tbody>
             </table>
           ) : (
             <p className="text-slate-500 italic py-1.5">
-              Laporan penggunaan dana belum disampaikan.
+              Fund usage report has not been submitted yet.
             </p>
           )}
         </section>
@@ -189,15 +189,15 @@ export function ReimbursementPrint({ reimbursement }) {
       {/* Approval history */}
       <section className="mb-6 break-inside-avoid">
         <h3 className="font-bold uppercase text-[11px] tracking-wider text-slate-500 mb-1 border-b border-slate-300 pb-1">
-          Riwayat Persetujuan
+          Approval History
         </h3>
         <table className="w-full border-collapse mt-1">
           <thead>
             <tr className="bg-slate-100 text-left">
-              <th className="border border-slate-300 px-2 py-1.5">Tahap</th>
+              <th className="border border-slate-300 px-2 py-1.5">Stage</th>
               <th className="border border-slate-300 px-2 py-1.5">Approver</th>
-              <th className="border border-slate-300 px-2 py-1.5">Waktu</th>
-              <th className="border border-slate-300 px-2 py-1.5">Catatan</th>
+              <th className="border border-slate-300 px-2 py-1.5">Timestamp</th>
+              <th className="border border-slate-300 px-2 py-1.5">Notes</th>
             </tr>
           </thead>
           <tbody>
@@ -230,7 +230,7 @@ export function ReimbursementPrint({ reimbursement }) {
           }}
         >
           <div>
-            <p className="text-slate-500">Pengaju</p>
+            <p className="text-slate-500">Requester</p>
             <div className="h-20" />
             <p className="border-t border-slate-900 pt-1 font-semibold">
               {r.submittedBy}
@@ -255,12 +255,12 @@ export function ReimbursementPrint({ reimbursement }) {
       {/* Footer */}
       <div className="mt-8 pt-3 border-t border-slate-300 text-[10px] text-slate-500 flex justify-between">
         <span>
-          Dokumen ini dibuat otomatis oleh sistem Klaimo
+          This document was automatically generated by Klaimo
           {finalApproval?.approvedAt
-            ? ` • Disetujui penuh pada ${formatDate(finalApproval.approvedAt, true)}`
+            ? ` • Fully approved on ${formatDate(finalApproval.approvedAt, true)}`
             : ""}
         </span>
-        <span>Dicetak: {formatDate(new Date().toISOString(), true)}</span>
+        <span>Printed: {formatDate(new Date().toISOString(), true)}</span>
       </div>
     </div>,
     document.body

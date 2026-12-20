@@ -5,11 +5,11 @@ import { ProcurementForm } from "../../../components/ProcurementForm";
 
 const TABS = [
   { id: "reimbursement", label: "Reimbursement" },
-  { id: "procurement", label: "Pengadaan" },
+  { id: "procurement", label: "Procurement" },
 ];
 
 function NewReimbursement() {
-  const { onSubmit } = useOutletContext();
+  const { onSubmit, budgets, user } = useOutletContext();
   const [activeTab, setActiveTab] = useState("reimbursement");
 
   return (
@@ -18,13 +18,13 @@ function NewReimbursement() {
         <p className="text-xs font-medium text-slate-400">Create new order</p>
         <h2 className="text-2xl font-extrabold text-[#14253e] mt-0.5">
           {activeTab === "reimbursement"
-            ? "Form Reimbursement"
-            : "Form Pengadaan"}
+            ? "Reimbursement Form"
+            : "Procurement Form"}
         </h2>
         <p className="text-sm text-slate-500 mt-1">
           {activeTab === "reimbursement"
-            ? "Ajukan penggantian biaya yang sudah Anda keluarkan"
-            : "Ajukan dana di muka, lalu laporkan penggunaannya setelah dana digunakan"}
+            ? "Request reimbursement for expenses you have already paid"
+            : "Request advance funds, then report usage with receipts"}
         </p>
       </div>
 
@@ -47,9 +47,17 @@ function NewReimbursement() {
 
       <div className="bg-white border border-slate-100 rounded-2xl p-6 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06)]">
         {activeTab === "reimbursement" ? (
-          <ReimbursementForm onSubmit={onSubmit} />
+          <ReimbursementForm
+            onSubmit={onSubmit}
+            budgets={budgets}
+            user={user}
+          />
         ) : (
-          <ProcurementForm onSubmit={onSubmit} />
+          <ProcurementForm
+            onSubmit={onSubmit}
+            budgets={budgets}
+            user={user}
+          />
         )}
       </div>
     </div>

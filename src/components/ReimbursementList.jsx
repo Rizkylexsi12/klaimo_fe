@@ -2,11 +2,11 @@ import { formatCurrency } from "../utils/formatCurrency";
 import { ApprovalProgressLine } from "./ApprovalProgressLine";
 
 const CATEGORY_LABELS = {
-  transport: "Transportasi",
-  office: "Perlengkapan Kantor",
-  meals: "Konsumsi / Meals",
-  medical: "Kesehatan / Medis",
-  other: "Lainnya",
+  transport: "Transport",
+  office: "Office Supplies",
+  meals: "Meals & Beverages",
+  medical: "Medical",
+  other: "Other",
 };
 
 const PT_LABELS = {
@@ -33,7 +33,7 @@ export function ReimbursementList({ reimbursements = [], onSelect }) {
   if (reimbursements.length === 0) {
     return (
       <div className="bg-card border border-border rounded-xl p-12 text-center">
-        <p className="text-muted-foreground">Belum ada pengajuan reimbursement.</p>
+        <p className="text-muted-foreground">No requests found.</p>
       </div>
     );
   }
@@ -62,14 +62,14 @@ export function ReimbursementList({ reimbursements = [], onSelect }) {
                   </span>
                   {item.type === "procurement" && (
                     <span className="text-xs px-2.5 py-0.5 rounded-full border font-medium bg-indigo-50 text-indigo-700 border-indigo-200">
-                      Pengadaan
+                      Procurement
                     </span>
                   )}
                   {item.type === "procurement" &&
                     item.status === "approved" &&
                     !item.settlement && (
                       <span className="text-xs px-2.5 py-0.5 rounded-full border font-medium bg-amber-50 text-amber-700 border-amber-200">
-                        Menunggu laporan dana
+                        Awaiting settlement
                       </span>
                     )}
                 </div>
@@ -85,7 +85,7 @@ export function ReimbursementList({ reimbursements = [], onSelect }) {
                   <span>•</span>
                   <span>Dept: {item.department}</span>
                   <span>•</span>
-                  <span>Oleh: {item.submittedBy}</span>
+                  <span>By: {item.submittedBy}</span>
                 </div>
               </div>
 

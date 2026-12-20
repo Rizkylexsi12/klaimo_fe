@@ -1,18 +1,19 @@
 import { useState } from "react";
 import Button from "./Button";
 import PdfUpload from "./PdfUpload";
+import ItemDetailsTable from "./ItemDetailsTable";
 
-export function ReimbursementForm({ onSubmit }) {
+export function ReimbursementForm({ onSubmit, defaultCompany, budgets, user }) {
   const today = new Date().toISOString().split("T")[0];
   const [formData, setFormData] = useState({
     category: "transport",
     typeExpense: "operational",
-    underPT: "pt-klaimo-indonesia",
+    underPT: defaultCompany || "pt-klaimo-indonesia",
     department: "marketing-sales",
     amount: "",
-    accountType: "rekening",
-    accountNumber: "",
-    accountName: "",
+    accountType: user?.accountType || "rekening",
+    accountNumber: user?.accountNumber || "",
+    accountName: user?.accountName || "",
     date: today,
     invoiceDate: today,
     invoiceNumber: "",
@@ -20,7 +21,11 @@ export function ReimbursementForm({ onSubmit }) {
   });
 
   const [attachment, setAttachment] = useState(null);
+  const budget = budgets?.find((b) => b.category === formData.category);
+  const exceedsBudget =
+    budget && Number(formData.amount) > budget.remaining;
   const [attachmentError, setAttachmentError] = useState("");
+  const [items, setItems] = useState([{ name: "", qty: 1, unitPrice: "" }]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -30,13 +35,18 @@ export function ReimbursementForm({ onSubmit }) {
   const handleFormSubmit = (e) => {
     e.preventDefault();
     if (!formData.amount || !formData.description) return;
+    if (exceedsBudget) return;
     if (!attachment) {
-      setAttachmentError("Lampiran invoice (PDF) wajib diunggah");
+      setAttachmentError("Invoice attachment (PDF) is required");
       return;
     }
 
     onSubmit({
       ...formData,
+      items: items.map((item) => ({
+        ...item,
+        totalPrice: (Number(item.qty) || 0) * (Number(item.unitPrice) || 0),
+      })),
       attachment: {
         file: attachment,
         name: attachment.name,
@@ -57,7 +67,7 @@ export function ReimbursementForm({ onSubmit }) {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label className="block text-sm font-medium text-slate-700 mb-1.5">
-            Kategori
+            Category
           </label>
           <select
             name="category"
@@ -65,17 +75,17 @@ export function ReimbursementForm({ onSubmit }) {
             onChange={handleChange}
             className={inputClass}
           >
-            <option value="transport">Transportasi</option>
-            <option value="office">Perlengkapan Kantor</option>
-            <option value="meals">Konsumsi / Meals</option>
-            <option value="medical">Kesehatan / Medis</option>
-            <option value="other">Lainnya</option>
+            <option value="transport">Transport</option>
+            <option value="office">Office Supplies</option>
+            <option value="meals">Meals &amp; Beverages</option>
+            <option value="medical">Medical</option>
+            <option value="other">Other</option>
           </select>
         </div>
 
         <div>
           <label className="block text-sm font-medium text-slate-700 mb-1.5">
-            Tipe Pengeluaran
+            Expense Type
           </label>
           <select
             name="typeExpense"
@@ -83,18 +93,19 @@ export function ReimbursementForm({ onSubmit }) {
             onChange={handleChange}
             className={inputClass}
           >
-            <option value="operational">Operasional</option>
+            <option value="operational">Operational</option>
             <option value="entertainment">Entertainment</option>
-            <option value="project">Kebutuhan Proyek</option>
+            <option value="project">Project Expense</option>
           </select>
         </div>
 
         <div>
           <label className="block text-sm font-medium text-slate-700 mb-1.5">
-            Perusahaan (PT)
+            Company (PT)
           </label>
           <select
             name="underPT"
+            disabled={Boolean(defaultCompany)}
             value={formData.underPT}
             onChange={handleChange}
             className={inputClass}
@@ -106,7 +117,7 @@ export function ReimbursementForm({ onSubmit }) {
 
         <div>
           <label className="block text-sm font-medium text-slate-700 mb-1.5">
-            Departemen
+            Department
           </label>
           <select
             name="department"
@@ -122,14 +133,14 @@ export function ReimbursementForm({ onSubmit }) {
 
         <div>
           <label className="block text-sm font-medium text-slate-700 mb-1.5">
-            Nominal (Rp)
+            Amount (IDR)
           </label>
           <input
             type="number"
             name="amount"
             value={formData.amount}
             onChange={handleChange}
-            placeholder="Contoh: 350000"
+            placeholder="e.g. 350000"
             className={inputClass}
             required
           />
@@ -137,7 +148,7 @@ export function ReimbursementForm({ onSubmit }) {
 
         <div>
           <label className="block text-sm font-medium text-slate-700 mb-1.5">
-            Nomor Invoice
+            Invoice Number
           </label>
           <input
             type="text"
@@ -152,7 +163,7 @@ export function ReimbursementForm({ onSubmit }) {
 
         <div>
           <label className="block text-sm font-medium text-slate-700 mb-1.5">
-            Tanggal Transaksi
+            Transaction Date
           </label>
           <input
             type="date"
@@ -166,7 +177,7 @@ export function ReimbursementForm({ onSubmit }) {
 
         <div>
           <label className="block text-sm font-medium text-slate-700 mb-1.5">
-            Tanggal Invoice
+            Invoice Date
           </label>
           <input
             type="date"
@@ -180,7 +191,7 @@ export function ReimbursementForm({ onSubmit }) {
 
         <div>
           <label className="block text-sm font-medium text-slate-700 mb-1.5">
-            Tipe Akun Tujuan
+            Destination Account Type
           </label>
           <select
             name="accountType"
@@ -188,15 +199,15 @@ export function ReimbursementForm({ onSubmit }) {
             onChange={handleChange}
             className={inputClass}
           >
-            <option value="rekening">Rekening Bank</option>
+            <option value="rekening">Bank Account</option>
             <option value="va">Virtual Account</option>
-            <option value="cash">Tunai</option>
+            <option value="cash">Cash</option>
           </select>
         </div>
 
         <div>
           <label className="block text-sm font-medium text-slate-700 mb-1.5">
-            Nomor Rekening / VA
+            Account Number / VA
           </label>
           <input
             type="text"
@@ -205,8 +216,8 @@ export function ReimbursementForm({ onSubmit }) {
             onChange={handleChange}
             placeholder={
               formData.accountType === 'cash'
-                ? 'Tidak perlu diisi untuk tunai'
-                : 'Masukkan nomor rekening'
+                ? 'Not required for cash'
+                : 'Enter account number'
             }
             disabled={formData.accountType === 'cash'}
             required={formData.accountType !== 'cash'}
@@ -216,14 +227,14 @@ export function ReimbursementForm({ onSubmit }) {
 
         <div className="sm:col-span-2">
           <label className="block text-sm font-medium text-slate-700 mb-1.5">
-            Nama Penerima
+            Recipient Name
           </label>
           <input
             type="text"
             name="accountName"
             value={formData.accountName}
             onChange={handleChange}
-            placeholder="Nama sesuai rekening"
+            placeholder="Account holder name"
             className={inputClass}
             required
           />
@@ -231,22 +242,26 @@ export function ReimbursementForm({ onSubmit }) {
 
         <div className="sm:col-span-2">
           <label className="block text-sm font-medium text-slate-700 mb-1.5">
-            Deskripsi Pengeluaran
+            Expense Description
           </label>
           <textarea
             name="description"
             rows={3}
             value={formData.description}
             onChange={handleChange}
-            placeholder="Jelaskan detail keperluan biaya reimbursement..."
+            placeholder="Describe the details of your reimbursement expense..."
             className={inputClass}
             required
           />
         </div>
 
         <div className="sm:col-span-2">
+          <ItemDetailsTable items={items} onChange={setItems} />
+        </div>
+
+        <div className="sm:col-span-2">
           <PdfUpload
-            label="Lampiran Invoice / Bukti (PDF)"
+            label="Invoice / Receipt Attachment (PDF)"
             required
             file={attachment}
             onChange={(f) => {
@@ -261,7 +276,7 @@ export function ReimbursementForm({ onSubmit }) {
       </div>
 
       <div className="flex justify-end pt-2">
-        <Button type="submit">Kirim Pengajuan</Button>
+        <Button type="submit">Submit Request</Button>
       </div>
     </form>
   );

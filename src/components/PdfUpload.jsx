@@ -19,11 +19,11 @@ function PdfUpload({ label, file, onChange, required = false }) {
       selected.name.toLowerCase().endsWith(".pdf");
 
     if (!isPdf) {
-      setError("File harus berformat PDF");
+      setError("File must be in PDF format");
       return;
     }
     if (selected.size > MAX_SIZE_MB * 1024 * 1024) {
-      setError(`Ukuran file maksimal ${MAX_SIZE_MB} MB`);
+      setError(`Maximum file size is ${MAX_SIZE_MB} MB`);
       return;
     }
     setError("");
@@ -63,7 +63,7 @@ function PdfUpload({ label, file, onChange, required = false }) {
             onClick={handleRemove}
             className="shrink-0 text-xs font-medium text-red-600 hover:text-red-700 cursor-pointer"
           >
-            Hapus
+            Remove
           </button>
         </div>
       ) : (
@@ -86,11 +86,11 @@ function PdfUpload({ label, file, onChange, required = false }) {
           }`}
         >
           <p className="text-sm text-slate-700">
-            <span className="font-semibold text-indigo-600">Pilih file</span>{" "}
-            atau seret ke sini
+            <span className="font-semibold text-indigo-600">Choose file</span>{" "}
+            or drag and drop here
           </p>
           <p className="text-xs text-slate-500 mt-1">
-            PDF, maksimal {MAX_SIZE_MB} MB
+            PDF, max {MAX_SIZE_MB} MB
           </p>
         </div>
       )}
