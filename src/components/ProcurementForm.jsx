@@ -119,7 +119,7 @@ export function ProcurementForm({ onSubmit, defaultCompany, budgets, user }) {
         </div>
 
         <div>
-          <label className={labelClass}>Date Needed</label>
+          <label className={labelClass}>Due Date</label>
           <input
             type="date"
             name="neededDate"

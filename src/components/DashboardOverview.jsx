@@ -1,4 +1,5 @@
 import { formatCurrency } from "../utils/formatCurrency";
+import { useLanguage } from "../contexts/LanguageContext";
 
 const CATEGORY_LABELS = {
   meals: "Food & beverage",
@@ -12,6 +13,37 @@ const PT_LABELS = {
   "pt-klaimo-indonesia": "PT Klaimo Indonesia",
   "pt-klaimo-digital": "PT Klaimo Digital",
 };
+
+const DEPARTMENT_LABELS = {
+  "marketing-sales": "Marketing & Sales",
+  "hr-ga": "HR & GA",
+  "admin-finance": "Admin & Finance",
+};
+
+function groupSpend(items, getKey, getLabel) {
+  const map = new Map();
+  let grandTotal = 0;
+
+  items.forEach((item) => {
+    if (item.status === "rejected") return;
+    const key = getKey(item) || "other";
+    const amount = Number(item.amount) || 0;
+    grandTotal += amount;
+    const prev = map.get(key) || { key, label: getLabel(key), total: 0, count: 0 };
+    map.set(key, {
+      ...prev,
+      total: prev.total + amount,
+      count: prev.count + 1,
+    });
+  });
+
+  return Array.from(map.values())
+    .sort((a, b) => b.total - a.total)
+    .map((row) => ({
+      ...row,
+      percent: grandTotal > 0 ? Math.round((row.total / grandTotal) * 100) : 0,
+    }));
+}
 
 const STATUS_BADGE = {
   approved: {
@@ -89,6 +121,7 @@ export function DashboardOverview({
   user,
   onSelectReimbursement,
 }) {
+  const { t } = useLanguage();
   const isStaff = user?.role === "staff";
   const scopedReimbursements = isStaff
     ? reimbursements.filter((r) => r.submittedBy === user?.name)
@@ -119,22 +152,22 @@ export function DashboardOverview({
   const stats = isStaff
     ? [
         {
-          title: "MY TOTAL REQUESTS",
+          title: t("myTotalRequests"),
           value: totalCount,
           trend: formatCurrency(totalAmount),
         },
         {
-          title: "APPROVED",
+          title: t("approved").toUpperCase(),
           value: approvedList.length,
           trend: formatCurrency(approvedAmount),
         },
         {
-          title: "AWAITING APPROVAL",
+          title: t("awaitingApproval").toUpperCase(),
           value: pendingList.length,
           trend: formatCurrency(pendingAmount),
         },
         {
-          title: "REJECTED",
+          title: t("rejected").toUpperCase(),
           value: rejectedList.length,
           trend: formatCurrency(rejectedAmount),
         },
@@ -221,10 +254,10 @@ export function DashboardOverview({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <p className="text-xs font-medium text-slate-400">
-            Good morning, {firstName}
+            {t("goodMorning")}, {firstName}
           </p>
           <h1 className="text-3xl font-extrabold text-[#14253e] tracking-tight mt-0.5">
-            Overview
+            {t("overview")}
           </h1>
         </div>
 
@@ -263,7 +296,7 @@ export function DashboardOverview({
         {/* Recent orders */}
         <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-100 p-6 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06)]">
           <h2 className="text-lg font-extrabold text-[#14253e] mb-4">
-            Recent orders
+            {t("recentOrders")}
           </h2>
 
           <div className="divide-y divide-slate-100">
@@ -303,7 +336,7 @@ export function DashboardOverview({
         {/* Spend by category */}
         <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-100 p-6 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06)]">
           <h2 className="text-lg font-extrabold text-[#14253e] mb-5">
-            Spend by category
+            {t("spendByCategory")}
           </h2>
 
           <div className="flex flex-col sm:flex-row items-center gap-7 py-2">
@@ -328,6 +361,76 @@ export function DashboardOverview({
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Bottom 2 Columns: Spend by Department & Spend by Company */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {[
+          {
+            title: t("spendByDepartment"),
+            rows: groupSpend(
+              scopedReimbursements,
+              (r) => r.department,
+              (k) => DEPARTMENT_LABELS[k] || k
+            ),
+            barColor: "bg-[#3a80f6]",
+          },
+          {
+            title: t("spendByCompany"),
+            rows: groupSpend(
+              scopedReimbursements,
+              (r) => r.underPT,
+              (k) => PT_LABELS[k] || k
+            ),
+            barColor: "bg-[#3cb49b]",
+          },
+        ].map((section) => (
+          <div
+            key={section.title}
+            className="lg:col-span-6 bg-white rounded-2xl border border-slate-100 p-6 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.06)]"
+          >
+            <h2 className="text-lg font-extrabold text-[#14253e] mb-5">
+              {section.title}
+            </h2>
+
+            {section.rows.length === 0 ? (
+              <p className="text-sm text-slate-400 py-4 text-center">
+                {t("noRequestsFound")}
+              </p>
+            ) : (
+              <div className="space-y-4">
+                {section.rows.map((row) => (
+                  <div key={row.key} className="space-y-1.5">
+                    <div className="flex items-center justify-between text-sm">
+                      <div>
+                        <span className="font-semibold text-[#14253e]">
+                          {row.label}
+                        </span>
+                        <span className="text-xs text-slate-400 ml-2">
+                          ({row.count})
+                        </span>
+                      </div>
+                      <div className="text-right">
+                        <span className="font-bold text-[#14253e]">
+                          {formatCurrency(row.total)}
+                        </span>
+                        <span className="text-xs text-slate-400 ml-1.5">
+                          {row.percent}%
+                        </span>
+                      </div>
+                    </div>
+                    <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+                      <div
+                        className={`h-full rounded-full ${section.barColor} transition-all duration-300`}
+                        style={{ width: `${row.percent}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        ))}
       </div>
     </div>
   );

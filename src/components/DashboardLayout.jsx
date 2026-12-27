@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Outlet, useNavigate } from "react-router";
 import { Menu, Plus } from "./Icons";
 import { Sidebar } from "./Sidebar";
 import { Profile } from "./Profile";
 import { ReimbursementDetailModal } from "./ReimbursementDetailModal";
+import LoadingSpinner from "./LoadingSpinner";
 import { initialReimbursements } from "../data/mockReimbursements";
 import { budgetCategories } from "../data/budgetCategories";
 
@@ -27,6 +28,12 @@ function DashboardLayout() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
   const [budgetLimits, setBudgetLimits] = useState({});
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setIsLoading(false), 1500);
+    return () => clearTimeout(timer);
+  }, []);
 
   const logout = () => {
     navigate("/sign-in");
@@ -136,7 +143,11 @@ function DashboardLayout() {
   const filteredReimbursements = reimbursements.filter((item) => {
     if (!searchQuery.trim()) return true;
     const q = searchQuery.toLowerCase();
-    return (
+    if (isLoading) {
+    return <LoadingSpinner fullScreen size="lg" label="Loading..." />;
+  }
+
+  return (
       item.reimbursementId?.toLowerCase().includes(q) ||
       item.description?.toLowerCase().includes(q) ||
       item.department?.toLowerCase().includes(q) ||
@@ -164,6 +175,10 @@ function DashboardLayout() {
       [categoryId]: amount,
     }));
   };
+
+  if (isLoading) {
+    return <LoadingSpinner fullScreen size="lg" label="Loading..." />;
+  }
 
   return (
     <div className="min-h-screen bg-[#f6f9fc] flex">

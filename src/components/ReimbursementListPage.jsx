@@ -1,15 +1,17 @@
 import { useState } from "react";
 import { useOutletContext } from "react-router";
 import { ReimbursementList } from "./ReimbursementList";
+import { useLanguage } from "../contexts/LanguageContext";
 
 const SORT_OPTIONS = [
-  { value: "newest", label: "Newest" },
-  { value: "oldest", label: "Oldest" },
-  { value: "highest", label: "Highest Amount" },
-  { value: "lowest", label: "Lowest Amount" },
+  { value: "newest", labelKey: "newest" },
+  { value: "oldest", labelKey: "oldest" },
+  { value: "highest", labelKey: "highestAmount" },
+  { value: "lowest", labelKey: "lowestAmount" },
 ];
 
 function ReimbursementListPage({ title, status }) {
+  const { t } = useLanguage();
   const { reimbursements, onSelect } = useOutletContext();
   const [sortBy, setSortBy] = useState("newest");
   const [startDate, setStartDate] = useState("");
@@ -50,7 +52,7 @@ function ReimbursementListPage({ title, status }) {
             {title}
           </h2>
           <p className="text-sm text-slate-500 mt-1">
-            Showing {items.length} request(s)
+            {t("showingRequests", { count: items.length })}
           </p>
         </div>
 
@@ -80,7 +82,7 @@ function ReimbursementListPage({ title, status }) {
                 }}
                 className="text-xs font-medium text-slate-500 hover:text-slate-800 px-1.5 cursor-pointer"
               >
-                Reset
+                {t("reset")}
               </button>
             )}
           </div>
@@ -89,7 +91,7 @@ function ReimbursementListPage({ title, status }) {
             htmlFor="sort-reimbursements"
             className="text-xs font-medium text-slate-500"
           >
-            Sort by:
+            {t("sortBy")}
           </label>
           <select
             id="sort-reimbursements"
@@ -99,7 +101,7 @@ function ReimbursementListPage({ title, status }) {
           >
             {SORT_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
-                {opt.label}
+                {t(opt.labelKey)}
               </option>
             ))}
           </select>

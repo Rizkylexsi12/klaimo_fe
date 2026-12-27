@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useOutletContext } from "react-router";
 import { ReimbursementList } from "../../components/ReimbursementList";
+import { useLanguage } from "../../contexts/LanguageContext";
 
 const STATUS_TABS = [
   { id: "all", label: "All" },
@@ -17,6 +18,7 @@ const SORT_OPTIONS = [
 ];
 
 function Reimbursements() {
+  const { t } = useLanguage();
   const { reimbursements, onSelect } = useOutletContext();
   const [activeStatus, setActiveStatus] = useState("all");
   const [sortBy, setSortBy] = useState("newest");
@@ -54,10 +56,10 @@ function Reimbursements() {
           Reimbursement
         </p>
         <h2 className="text-2xl font-extrabold text-[#14253e] mt-0.5">
-          Requests List
+          {t("requestsList")}
         </h2>
         <p className="text-sm text-slate-500 mt-1">
-          Showing {items.length} request(s)
+          {t("showingRequests", { count: items.length })}
         </p>
       </div>
 

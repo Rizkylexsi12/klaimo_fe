@@ -116,7 +116,7 @@ export function ReimbursementPrint({ reimbursement }) {
             </Row>
             <Row label="Transaction Date">{formatDate(r.date)}</Row>
             {isProcurement ? (
-              <Row label="Date Needed">{formatDate(r.neededDate)}</Row>
+              <Row label="Due Date">{formatDate(r.neededDate)}</Row>
             ) : (
               <>
                 <Row label="Invoice Number">{r.invoiceNumber}</Row>
