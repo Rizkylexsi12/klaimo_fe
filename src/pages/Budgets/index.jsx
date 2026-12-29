@@ -4,7 +4,7 @@ import { formatCurrency } from "../../utils/formatCurrency";
 import Button from "../../components/Button";
 
 function Budgets() {
-  const { user, budgets, onSetBudget } = useOutletContext();
+  const { user, company, budgets, onSetBudget } = useOutletContext();
   const isSuperuser = user?.role === "superuser";
 
   const [editingId, setEditingId] = useState(null);
@@ -40,7 +40,7 @@ function Budgets() {
     <div className="space-y-6">
       <div>
         <p className="text-xs font-medium text-slate-400 uppercase">
-          Budget Management
+          {company?.name || "Budget Management"}
         </p>
         <h2 className="text-2xl font-extrabold text-[#14253e] mt-0.5">
           Budgets

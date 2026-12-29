@@ -6,6 +6,12 @@ import { ApprovalProgressLine } from "./ApprovalProgressLine";
 import { ProcurementSettlementForm } from "./ProcurementSettlementForm";
 import PdfUpload from "./PdfUpload";
 
+const ACCOUNT_TYPE_LABELS = {
+  rekening: "Bank Account",
+  va: "Virtual Account",
+  cash: "Cash",
+};
+
 export function ReimbursementDetailModal({
   reimbursement,
   onClose,
@@ -19,7 +25,16 @@ export function ReimbursementDetailModal({
   if (!reimbursement) return null;
 
   const isProcurement = reimbursement.type === "procurement";
+  const isCashAdvance = reimbursement.type === "cash-advance";
   const settlement = reimbursement.settlement;
+  const items = (reimbursement.items || []).filter(
+    (item) => item.name?.trim() || Number(item.unitPrice) > 0
+  );
+  const itemsTotal = items.reduce(
+    (sum, item) =>
+      sum + (item.totalPrice ?? (Number(item.qty) || 0) * (Number(item.unitPrice) || 0)),
+    0
+  );
 
   return (
     <>
@@ -31,7 +46,11 @@ export function ReimbursementDetailModal({
           <div className="shrink-0 flex items-start justify-between border-b border-border px-6 py-4">
             <div>
               <span className="text-xs font-medium text-muted-foreground">
-                {isProcurement ? "Procurement Details" : "Request Details"}
+                {isProcurement
+                  ? "Procurement Details"
+                  : isCashAdvance
+                  ? "Cash Advance Details"
+                  : "Request Details"}
               </span>
               <h3 className="text-xl font-bold text-slate-900">
                 {reimbursement.reimbursementId}
@@ -80,7 +99,11 @@ export function ReimbursementDetailModal({
               </div>
               <div>
                 <p className="text-muted-foreground">
-                  {isProcurement ? "Requested Funds" : "Amount"}
+                  {isProcurement
+                    ? "Vendor Payment"
+                    : isCashAdvance
+                    ? "Requested Funds"
+                    : "Amount"}
                 </p>
                 <p className="font-bold text-primary text-base">
                   {formatCurrency(reimbursement.amount)}
@@ -93,8 +116,23 @@ export function ReimbursementDetailModal({
                 </p>
               </div>
               {isProcurement ? (
+                <>
+                  <div>
+                    <p className="text-muted-foreground">Vendor Name</p>
+                    <p className="font-medium text-slate-900">
+                      {reimbursement.vendorName || "-"}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-muted-foreground">Due Date</p>
+                    <p className="font-medium text-slate-900">
+                      {reimbursement.neededDate || "-"}
+                    </p>
+                  </div>
+                </>
+              ) : isCashAdvance ? (
                 <div>
-                  <p className="text-muted-foreground">Due Date</p>
+                  <p className="text-muted-foreground">Date Needed</p>
                   <p className="font-medium text-slate-900">
                     {reimbursement.neededDate || "-"}
                   </p>
@@ -118,10 +156,23 @@ export function ReimbursementDetailModal({
                 </>
               )}
               <div>
+                <p className="text-muted-foreground">Payment Method</p>
+                <p className="font-medium text-slate-900">
+                  {ACCOUNT_TYPE_LABELS[reimbursement.accountType] ||
+                    reimbursement.accountType ||
+                    "-"}
+                </p>
+              </div>
+              <div>
                 <p className="text-muted-foreground">Destination Account</p>
                 <p className="font-medium text-slate-900">
-                  {reimbursement.accountType?.toUpperCase()} -{" "}
-                  {reimbursement.accountNumber} ({reimbursement.accountName})
+                  {reimbursement.accountType === "cash"
+                    ? reimbursement.accountName || "-"
+                    : `${reimbursement.bankName
+                      ? `${reimbursement.bankName.toUpperCase()} - `
+                      : ""
+                    }${reimbursement.accountNumber} (${reimbursement.accountName
+                    })`}
                 </p>
               </div>
               <div>
@@ -130,9 +181,9 @@ export function ReimbursementDetailModal({
                   {reimbursement.description}
                 </p>
               </div>
-              {reimbursement.attachment && (
-                <div>
-                  <p className="text-muted-foreground">Attachment</p>
+              <div>
+                <p className="text-muted-foreground">Attachment</p>
+                {reimbursement.attachment ? (
                   <a
                     href={reimbursement.attachment.url}
                     target="_blank"
@@ -141,12 +192,79 @@ export function ReimbursementDetailModal({
                   >
                     {reimbursement.attachment.name}
                   </a>
-                </div>
-              )}
+                ) : (
+                  <p className="font-medium text-slate-900">-</p>
+                )}
+              </div>
             </div>
 
-            {/* Procurement: laporan penggunaan dana */}
-            {isProcurement && reimbursement.status === "approved" && (
+            {/* Item Details */}
+            {items.length > 0 && (
+              <div>
+                <h4 className="text-sm font-semibold text-slate-900 mb-3">
+                  Item Details
+                </h4>
+                <div className="overflow-x-auto rounded-xl border border-slate-200">
+                  <table className="w-full text-sm text-left">
+                    <thead className="bg-slate-50 text-xs text-slate-500 uppercase border-b border-slate-200">
+                      <tr>
+                        <th className="px-3 py-2.5 w-10 text-center">No</th>
+                        <th className="px-3 py-2.5">Item Name</th>
+                        <th className="px-3 py-2.5 w-16 text-center">Qty</th>
+                        <th className="px-3 py-2.5 text-right whitespace-nowrap">
+                          Unit Price
+                        </th>
+                        <th className="px-3 py-2.5 text-right whitespace-nowrap">
+                          Total Price
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200 bg-white">
+                      {items.map((item, idx) => {
+                        const rowTotal =
+                          item.totalPrice ??
+                          (Number(item.qty) || 0) * (Number(item.unitPrice) || 0);
+                        return (
+                          <tr key={idx}>
+                            <td className="px-3 py-2 text-center text-slate-500 font-medium">
+                              {idx + 1}
+                            </td>
+                            <td className="px-3 py-2 text-slate-900">
+                              {item.name || "-"}
+                            </td>
+                            <td className="px-3 py-2 text-center text-slate-700">
+                              {item.qty || 0}
+                            </td>
+                            <td className="px-3 py-2 text-right text-slate-700 whitespace-nowrap">
+                              {formatCurrency(item.unitPrice)}
+                            </td>
+                            <td className="px-3 py-2 text-right font-medium text-slate-900 whitespace-nowrap">
+                              {formatCurrency(rowTotal)}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                    <tfoot className="bg-slate-50 border-t border-slate-200">
+                      <tr>
+                        <td
+                          colSpan={4}
+                          className="px-3 py-2.5 text-right font-semibold text-slate-700"
+                        >
+                          Total
+                        </td>
+                        <td className="px-3 py-2.5 text-right font-bold text-slate-900 whitespace-nowrap">
+                          {formatCurrency(itemsTotal)}
+                        </td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {/* Cash Advance: laporan penggunaan dana */}
+            {isCashAdvance && reimbursement.status === "approved" && (
               settlement ? (
                 <div className="border border-emerald-200 bg-emerald-50/60 rounded-2xl p-4 space-y-3">
                   <h4 className="text-sm font-semibold text-slate-900">

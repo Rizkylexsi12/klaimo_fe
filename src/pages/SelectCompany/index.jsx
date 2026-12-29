@@ -1,9 +1,12 @@
 import { useNavigate } from "react-router";
 import { companies } from "../../data/companies";
 import { clearSelectedCompany, setSelectedCompany } from "../../utils/company";
+import { useLanguage } from "../../contexts/LanguageContext";
+import logo from "../../assets/Logo.svg";
 
 function SelectCompany() {
   const navigate = useNavigate();
+  const { t } = useLanguage();
 
   const handleSelect = (id) => {
     setSelectedCompany(id);
@@ -18,14 +21,16 @@ function SelectCompany() {
   return (
     <div className="min-h-screen w-full bg-slate-50 flex flex-col items-center justify-center px-6 py-12">
       <div className="text-center mb-12">
-        <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-indigo-600 text-white font-bold text-xl mb-6 shadow-lg">
-          K
-        </div>
+        <img
+          src={logo}
+          alt="Klaimo"
+          className="h-10 w-auto mx-auto mb-6 object-contain"
+        />
         <h1 className="text-3xl sm:text-5xl font-medium tracking-tight text-slate-900">
-          Pilih perusahaan
+          {t("selectCompanyTitle")}
         </h1>
         <p className="text-slate-500 mt-3 text-sm sm:text-base">
-          Pilih anak perusahaan yang ingin Anda masuki
+          {t("selectCompanySubtitle")}
         </p>
       </div>
 
@@ -59,7 +64,7 @@ function SelectCompany() {
         onClick={handleLogout}
         className="mt-16 border border-slate-300 text-slate-500 hover:text-slate-900 hover:border-slate-900 tracking-widest uppercase text-xs px-6 py-2.5 rounded-lg transition-colors cursor-pointer"
       >
-        Keluar
+        {t("signOut")}
       </button>
     </div>
   );

@@ -1,5 +1,6 @@
 import { formatCurrency } from "../utils/formatCurrency";
 import { useLanguage } from "../contexts/LanguageContext";
+import NotificationBell from "./NotificationBell";
 
 const CATEGORY_LABELS = {
   meals: "Food & beverage",
@@ -9,9 +10,10 @@ const CATEGORY_LABELS = {
   other: "Other",
 };
 
-const PT_LABELS = {
-  "pt-klaimo-indonesia": "PT Klaimo Indonesia",
-  "pt-klaimo-digital": "PT Klaimo Digital",
+const REQUEST_TYPE_LABELS = {
+  reimbursement: "Reimbursement",
+  procurement: "Procurement",
+  "cash-advance": "Cash Advance",
 };
 
 const DEPARTMENT_LABELS = {
@@ -120,6 +122,9 @@ export function DashboardOverview({
   reimbursements = [],
   user,
   onSelectReimbursement,
+  notifications = [],
+  onSelectNotification,
+  onMarkAllNotificationsRead,
 }) {
   const { t } = useLanguage();
   const isStaff = user?.role === "staff";
@@ -261,10 +266,17 @@ export function DashboardOverview({
           </h1>
         </div>
 
-        <div>
+        <div className="flex items-center gap-3">
           <span className="inline-block rounded-full bg-[#162d4c] text-white text-[10px] font-bold tracking-widest uppercase px-4 py-2 shadow-xs">
             FICTIONAL DEMO DATA
           </span>
+          <div className="hidden lg:block">
+            <NotificationBell
+              notifications={notifications}
+              onSelectNotification={onSelectNotification}
+              onMarkAllRead={onMarkAllNotificationsRead}
+            />
+          </div>
         </div>
       </div>
 
@@ -316,8 +328,8 @@ export function DashboardOverview({
                     </span>
                     <div className="min-w-0">
                       <p className="text-xs sm:text-sm text-slate-600 truncate">
-                        {PT_LABELS[item.underPT] || item.department} —{" "}
-                        {CATEGORY_LABELS[item.category] || item.category}
+                        {CATEGORY_LABELS[item.category] || item.category} -{" "}
+                        {DEPARTMENT_LABELS[item.department] || item.department}
                       </p>
                     </div>
                   </div>
@@ -376,11 +388,11 @@ export function DashboardOverview({
             barColor: "bg-[#3a80f6]",
           },
           {
-            title: t("spendByCompany"),
+            title: t("spendByType"),
             rows: groupSpend(
               scopedReimbursements,
-              (r) => r.underPT,
-              (k) => PT_LABELS[k] || k
+              (r) => r.type || "reimbursement",
+              (k) => REQUEST_TYPE_LABELS[k] || k
             ),
             barColor: "bg-[#3cb49b]",
           },

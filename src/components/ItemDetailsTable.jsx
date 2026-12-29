@@ -58,22 +58,30 @@ export function ItemDetailsTable({ items = [], onChange }) {
                   </td>
                   <td className="px-2 py-2">
                     <input
-                      type="number"
-                      min="1"
+                      type="text"
+                      inputMode="numeric"
                       value={item.qty}
                       onChange={(e) =>
-                        handleItemChange(idx, "qty", e.target.value)
+                        handleItemChange(
+                          idx,
+                          "qty",
+                          e.target.value.replace(/\D/g, "")
+                        )
                       }
                       className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm focus:border-indigo-600 focus:outline-none"
                     />
                   </td>
                   <td className="px-2 py-2">
                     <input
-                      type="number"
-                      min="0"
+                      type="text"
+                      inputMode="numeric"
                       value={item.unitPrice}
                       onChange={(e) =>
-                        handleItemChange(idx, "unitPrice", e.target.value)
+                        handleItemChange(
+                          idx,
+                          "unitPrice",
+                          e.target.value.replace(/\D/g, "")
+                        )
                       }
                       placeholder="0"
                       className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm focus:border-indigo-600 focus:outline-none"

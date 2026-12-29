@@ -65,6 +65,7 @@ export function ReimbursementPrint({ reimbursement }) {
   const approvals = r.approvals || [];
   const finalApproval = approvals[approvals.length - 1];
   const isProcurement = r.type === "procurement";
+  const isCashAdvance = r.type === "cash-advance";
   const settlement = r.settlement;
 
   return createPortal(
@@ -86,7 +87,11 @@ export function ReimbursementPrint({ reimbursement }) {
       {/* Title */}
       <div className="text-center my-6">
         <h2 className="text-lg font-extrabold tracking-wide uppercase">
-          {isProcurement ? "Procurement Fund Disbursement Voucher" : "Expense Reimbursement Voucher"}
+          {isProcurement
+            ? "Procurement Payment Voucher"
+            : isCashAdvance
+            ? "Cash Advance Disbursement Voucher"
+            : "Expense Reimbursement Voucher"}
         </h2>
         <span className="inline-block mt-2 border-2 border-emerald-600 text-emerald-700 font-bold uppercase tracking-widest text-[11px] px-4 py-1 rounded">
           Approved
@@ -116,7 +121,12 @@ export function ReimbursementPrint({ reimbursement }) {
             </Row>
             <Row label="Transaction Date">{formatDate(r.date)}</Row>
             {isProcurement ? (
-              <Row label="Due Date">{formatDate(r.neededDate)}</Row>
+              <>
+                <Row label="Vendor Name">{r.vendorName || "-"}</Row>
+                <Row label="Due Date">{formatDate(r.neededDate)}</Row>
+              </>
+            ) : isCashAdvance ? (
+              <Row label="Date Needed">{formatDate(r.neededDate)}</Row>
             ) : (
               <>
                 <Row label="Invoice Number">{r.invoiceNumber}</Row>
@@ -132,7 +142,11 @@ export function ReimbursementPrint({ reimbursement }) {
       {/* Amount */}
       <section className="mb-5 border-2 border-slate-900 rounded px-4 py-3 flex items-center justify-between">
         <span className="font-bold uppercase text-[11px] tracking-wider">
-          {isProcurement ? "Total Approved Funds" : "Total Reimbursement"}
+          {isProcurement
+            ? "Total Vendor Payment"
+            : isCashAdvance
+            ? "Total Approved Funds"
+            : "Total Reimbursement"}
         </span>
         <span className="text-xl font-extrabold">
           {formatCurrency(r.amount)}
@@ -147,14 +161,19 @@ export function ReimbursementPrint({ reimbursement }) {
         <table className="w-full">
           <tbody>
             <Row label="Method">{ACCOUNT_LABELS[r.accountType] || r.accountType}</Row>
-            {!isCash && <Row label="Account Number / VA">{r.accountNumber}</Row>}
+            {!isCash && (
+              <Row label="Bank Name">
+                {r.bankName ? r.bankName.toUpperCase() : "-"}
+              </Row>
+            )}
+            {!isCash && <Row label="Account Number">{r.accountNumber}</Row>}
             <Row label="Recipient Name">{r.accountName}</Row>
           </tbody>
         </table>
       </section>
 
-      {/* Settlement (pengadaan) */}
-      {isProcurement && (
+      {/* Settlement (cash advance) */}
+      {isCashAdvance && (
         <section className="mb-5 break-inside-avoid">
           <h3 className="font-bold uppercase text-[11px] tracking-wider text-slate-500 mb-1 border-b border-slate-300 pb-1">
             Fund Usage Report

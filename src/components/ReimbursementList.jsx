@@ -65,7 +65,12 @@ export function ReimbursementList({ reimbursements = [], onSelect }) {
                       Procurement
                     </span>
                   )}
-                  {item.type === "procurement" &&
+                  {item.type === "cash-advance" && (
+                    <span className="text-xs px-2.5 py-0.5 rounded-full border font-medium bg-violet-50 text-violet-700 border-violet-200">
+                      Cash Advance
+                    </span>
+                  )}
+                  {item.type === "cash-advance" &&
                     item.status === "approved" &&
                     !item.settlement && (
                       <span className="text-xs px-2.5 py-0.5 rounded-full border font-medium bg-amber-50 text-amber-700 border-amber-200">

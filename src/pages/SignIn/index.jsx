@@ -19,7 +19,7 @@ function Signin() {
 
   const onSubmit = async (data) => {
     console.log("Sign in data:", data);
-    navigate("/dashboard");
+    navigate("/select-company");
   };
 
   return (

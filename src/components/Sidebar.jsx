@@ -4,9 +4,10 @@ import {
   LogOut,
   X,
   LayoutDashboard,
-  CheckSquare,
+  Clock,
+  FileEdit,
   FileText,
-  Receipt,
+  ShoppingBag,
   Tag,
   Building,
   Wallet,
@@ -17,9 +18,10 @@ import logo from "../assets/Logo.svg";
 import { useLanguage } from "../contexts/LanguageContext";
 
 export function Sidebar({
-  searchQuery = "",
-  onSearchChange,
+  company,
   user,
+  hasPendingSettlements = false,
+  hasDrafts = false,
   onOpenProfile,
   onLogout,
   isOpen = false,
@@ -33,15 +35,27 @@ export function Sidebar({
       key: "DASHBOARD",
       items: [
         { to: "/dashboard", label: t("overview"), icon: LayoutDashboard },
-        { to: "/tasks", label: t("yourTasks"), icon: CheckSquare },
+        {
+          to: "/settlements",
+          label: t("pendingSettlement"),
+          icon: Clock,
+          hasDot: hasPendingSettlements,
+        },
+        {
+          to: "/drafts",
+          label: t("myDrafts"),
+          icon: FileEdit,
+          hasDot: hasDrafts,
+        },
       ],
     },
     {
       title: t("sectionReimbursement"),
       key: "REIMBURSEMENT",
       items: [
-        { to: "/reimbursements", label: t("requestsList"), icon: FileText, end: true },
-        { to: "/invoices", label: t("invoices"), icon: Receipt },
+        { to: "/reimbursements", label: t("reimbursementList"), icon: FileText, end: true },
+        { to: "/procurements", label: t("procurementList"), icon: ShoppingBag },
+        { to: "/cash-advances", label: t("cashAdvanceList"), icon: Banknote },
       ],
     },
     {
@@ -52,13 +66,6 @@ export function Sidebar({
         { to: "/companies", label: t("companies"), icon: Building },
         { to: "/budgets", label: t("budgets"), icon: Wallet },
         { to: "/reporting", label: t("reporting"), icon: BarChart },
-      ],
-    },
-    {
-      title: "Others",
-      key: "OTHERS",
-      items: [
-        { to: "/loan", label: "Loans", icon: Banknote },
       ],
     },
   ];
@@ -97,16 +104,27 @@ export function Sidebar({
             )}
           </div>
 
-          {/* Search Input */}
-          <div className="mb-3">
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => onSearchChange && onSearchChange(e.target.value)}
-              placeholder={t("searchPlaceholder")}
-              className="w-full rounded-lg bg-white border border-slate-200/90 px-3.5 py-2 text-xs text-slate-700 placeholder:text-slate-400 shadow-2xs focus:outline-none focus:ring-2 focus:ring-[#2573d9]/30 focus:border-[#2573d9]"
-            />
-          </div>
+          {/* Company Switcher */}
+          {company && (
+            <div className="mb-3 flex items-center gap-2.5 rounded-lg bg-white border border-slate-200/90 px-3 py-2 shadow-2xs">
+              <div
+                className={`w-7 h-7 shrink-0 rounded-md bg-gradient-to-br ${company.gradient} text-white text-[10px] font-extrabold flex items-center justify-center`}
+              >
+                {company.initials}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-semibold text-[#162d4c] truncate">
+                  {company.name}
+                </p>
+                <NavLink
+                  to="/select-company"
+                  className="text-[10px] font-medium text-[#2573d9] hover:underline"
+                >
+                  {t("switchCompany")}
+                </NavLink>
+              </div>
+            </div>
+          )}
 
           {/* Primary Action Button */}
           <NavLink
@@ -147,6 +165,12 @@ export function Sidebar({
                           >
                             {Icon && <Icon className="w-4 h-4 shrink-0" />}
                             <span>{item.label}</span>
+                            {item.hasDot && (
+                              <span
+                                aria-label="Has items"
+                                className="ml-auto w-2 h-2 rounded-full bg-red-500 shrink-0"
+                              />
+                            )}
                           </NavLink>
                         </li>
                       );

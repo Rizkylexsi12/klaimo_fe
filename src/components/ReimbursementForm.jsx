@@ -2,22 +2,33 @@ import { useState } from "react";
 import Button from "./Button";
 import PdfUpload from "./PdfUpload";
 import ItemDetailsTable from "./ItemDetailsTable";
+import { companies } from "../data/companies";
+import { useLanguage } from "../contexts/LanguageContext";
 
-export function ReimbursementForm({ onSubmit, defaultCompany, budgets, user }) {
+export function ReimbursementForm({
+  onSubmit,
+  onSaveDraft,
+  defaultCompany,
+  budgets,
+  user,
+  initialData,
+}) {
+  const { t } = useLanguage();
   const today = new Date().toISOString().split("T")[0];
   const [formData, setFormData] = useState({
-    category: "transport",
-    typeExpense: "operational",
-    underPT: defaultCompany || "pt-klaimo-indonesia",
-    department: "marketing-sales",
-    amount: "",
-    accountType: user?.accountType || "rekening",
-    accountNumber: user?.accountNumber || "",
-    accountName: user?.accountName || "",
-    date: today,
-    invoiceDate: today,
-    invoiceNumber: "",
-    description: "",
+    category: initialData?.category || "transport",
+    typeExpense: initialData?.typeExpense || "operational",
+    underPT: defaultCompany || initialData?.underPT || "pt-klaimo-indonesia",
+    department: initialData?.department || "marketing-sales",
+    amount: initialData?.amount || "",
+    accountType: initialData?.accountType || "transfer",
+    bankName: initialData?.bankName || user?.bankName || "",
+    accountNumber: initialData?.accountNumber || user?.accountNumber || "",
+    accountName: initialData?.accountName || user?.accountName || "",
+    date: initialData?.date || today,
+    invoiceDate: initialData?.invoiceDate || today,
+    invoiceNumber: initialData?.invoiceNumber || "",
+    description: initialData?.description || "",
   });
 
   const [attachment, setAttachment] = useState(null);
@@ -25,7 +36,15 @@ export function ReimbursementForm({ onSubmit, defaultCompany, budgets, user }) {
   const exceedsBudget =
     budget && Number(formData.amount) > budget.remaining;
   const [attachmentError, setAttachmentError] = useState("");
-  const [items, setItems] = useState([{ name: "", qty: 1, unitPrice: "" }]);
+  const [items, setItems] = useState(
+    Array.isArray(initialData?.items) && initialData.items.length > 0
+      ? initialData.items.map(({ name, qty, unitPrice }) => ({
+          name: name || "",
+          qty: qty ?? 1,
+          unitPrice: unitPrice ?? "",
+        }))
+      : [{ name: "", qty: 1, unitPrice: "" }]
+  );
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -43,6 +62,7 @@ export function ReimbursementForm({ onSubmit, defaultCompany, budgets, user }) {
 
     onSubmit({
       ...formData,
+      draftId: initialData?.id,
       items: items.map((item) => ({
         ...item,
         totalPrice: (Number(item.qty) || 0) * (Number(item.unitPrice) || 0),
@@ -59,8 +79,9 @@ export function ReimbursementForm({ onSubmit, defaultCompany, budgets, user }) {
     });
   };
 
-  const inputClass =
+  const baseInputClass =
     "w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20";
+  const inputClass = `${baseInputClass} h-[42px]`;
 
   return (
     <form onSubmit={handleFormSubmit} className="space-y-5">
@@ -105,13 +126,16 @@ export function ReimbursementForm({ onSubmit, defaultCompany, budgets, user }) {
           </label>
           <select
             name="underPT"
-            disabled={Boolean(defaultCompany)}
+            disabled
             value={formData.underPT}
             onChange={handleChange}
-            className={inputClass}
+            className={`${inputClass} disabled:bg-slate-100 disabled:text-slate-500 disabled:cursor-not-allowed`}
           >
-            <option value="pt-klaimo-indonesia">PT Klaimo Indonesia</option>
-            <option value="pt-klaimo-digital">PT Klaimo Digital</option>
+            {companies.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
           </select>
         </div>
 
@@ -136,10 +160,16 @@ export function ReimbursementForm({ onSubmit, defaultCompany, budgets, user }) {
             Amount (IDR)
           </label>
           <input
-            type="number"
+            type="text"
+            inputMode="numeric"
             name="amount"
             value={formData.amount}
-            onChange={handleChange}
+            onChange={(e) =>
+              setFormData((prev) => ({
+                ...prev,
+                amount: e.target.value.replace(/\D/g, ""),
+              }))
+            }
             placeholder="e.g. 350000"
             className={inputClass}
             required
@@ -191,23 +221,51 @@ export function ReimbursementForm({ onSubmit, defaultCompany, budgets, user }) {
 
         <div>
           <label className="block text-sm font-medium text-slate-700 mb-1.5">
-            Destination Account Type
+            Payment Method
           </label>
           <select
             name="accountType"
             value={formData.accountType}
             onChange={handleChange}
             className={inputClass}
+            required
           >
-            <option value="rekening">Bank Account</option>
+            <option value="" disabled>
+              Select payment method
+            </option>
+            <option value="transfer">Transfer</option>
             <option value="va">Virtual Account</option>
             <option value="cash">Cash</option>
+            <option value="check-giro">Check / Giro</option>
           </select>
         </div>
 
         <div>
           <label className="block text-sm font-medium text-slate-700 mb-1.5">
-            Account Number / VA
+            Bank Name
+          </label>
+          <select
+            name="bankName"
+            value={formData.accountType === "cash" ? "" : formData.bankName}
+            onChange={handleChange}
+            disabled={formData.accountType === 'cash'}
+            required={formData.accountType !== 'cash'}
+            className={`${inputClass} disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed`}
+          >
+            <option value="" disabled>
+              {formData.accountType === "cash"
+                ? "Not required for cash"
+                : "Select bank"}
+            </option>
+            <option value="bca">BCA</option>
+            <option value="mandiri">Mandiri</option>
+            <option value="bri">BRI</option>
+          </select>
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-slate-700 mb-1.5">
+            Account Number
           </label>
           <input
             type="text"
@@ -225,7 +283,7 @@ export function ReimbursementForm({ onSubmit, defaultCompany, budgets, user }) {
           />
         </div>
 
-        <div className="sm:col-span-2">
+        <div>
           <label className="block text-sm font-medium text-slate-700 mb-1.5">
             Recipient Name
           </label>
@@ -250,7 +308,7 @@ export function ReimbursementForm({ onSubmit, defaultCompany, budgets, user }) {
             value={formData.description}
             onChange={handleChange}
             placeholder="Describe the details of your reimbursement expense..."
-            className={inputClass}
+            className={baseInputClass}
             required
           />
         </div>
@@ -275,7 +333,23 @@ export function ReimbursementForm({ onSubmit, defaultCompany, budgets, user }) {
         </div>
       </div>
 
-      <div className="flex justify-end pt-2">
+      <div className="flex justify-end gap-2 pt-2">
+        {onSaveDraft && (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() =>
+              onSaveDraft({
+                ...formData,
+                items,
+                type: "reimbursement",
+                id: initialData?.id,
+              })
+            }
+          >
+            {t("saveDraft")}
+          </Button>
+        )}
         <Button type="submit">Submit Request</Button>
       </div>
     </form>

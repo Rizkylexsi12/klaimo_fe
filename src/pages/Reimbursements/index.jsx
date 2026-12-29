@@ -17,19 +17,42 @@ const SORT_OPTIONS = [
   { value: "lowest", label: "Lowest Amount" },
 ];
 
-function Reimbursements() {
+const REQUEST_TYPE_META = {
+  reimbursement: { eyebrow: "Reimbursement", titleKey: "reimbursementList" },
+  procurement: { eyebrow: "Procurement", titleKey: "procurementList" },
+  "cash-advance": { eyebrow: "Cash Advance", titleKey: "cashAdvanceList" },
+};
+
+function Reimbursements({ requestType = "reimbursement" }) {
   const { t } = useLanguage();
   const { reimbursements, onSelect } = useOutletContext();
   const [activeStatus, setActiveStatus] = useState("all");
   const [sortBy, setSortBy] = useState("newest");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
+  const [search, setSearch] = useState("");
+
+  const meta = REQUEST_TYPE_META[requestType] || REQUEST_TYPE_META.reimbursement;
 
   const filtered = reimbursements.filter((r) => {
+    const itemType = r.type || "reimbursement";
+    if (itemType !== requestType) return false;
     if (activeStatus !== "all" && r.status !== activeStatus) return false;
     const itemDate = r.date || r.submittedDate?.slice(0, 10) || "";
     if (startDate && itemDate < startDate) return false;
     if (endDate && itemDate > endDate) return false;
+    if (search.trim()) {
+      const q = search.trim().toLowerCase();
+      const matches =
+        r.reimbursementId?.toLowerCase().includes(q) ||
+        r.description?.toLowerCase().includes(q) ||
+        r.department?.toLowerCase().includes(q) ||
+        r.submittedBy?.toLowerCase().includes(q) ||
+        r.invoiceNumber?.toLowerCase().includes(q) ||
+        r.category?.toLowerCase().includes(q) ||
+        r.items?.some((item) => item.name?.toLowerCase().includes(q));
+      if (!matches) return false;
+    }
     return true;
   });
 
@@ -51,16 +74,51 @@ function Reimbursements() {
 
   return (
     <div>
-      <div className="mb-6">
-        <p className="text-xs font-medium text-slate-400 uppercase">
-          Reimbursement
-        </p>
-        <h2 className="text-2xl font-extrabold text-[#14253e] mt-0.5">
-          {t("requestsList")}
-        </h2>
-        <p className="text-sm text-slate-500 mt-1">
-          {t("showingRequests", { count: items.length })}
-        </p>
+      <div className="mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <p className="text-xs font-medium text-slate-400 uppercase">
+            {meta.eyebrow}
+          </p>
+          <h2 className="text-2xl font-extrabold text-[#14253e] mt-0.5">
+            {t(meta.titleKey)}
+          </h2>
+          <p className="text-sm text-slate-500 mt-1">
+            {t("showingRequests", { count: items.length })}
+          </p>
+        </div>
+
+        <div className="relative w-full sm:w-72">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+          >
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={t("searchPlaceholder")}
+            className="w-full rounded-xl border border-slate-300 bg-white pl-9 pr-8 py-2 text-xs text-slate-700 placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
+          />
+          {search && (
+            <button
+              type="button"
+              onClick={() => setSearch("")}
+              aria-label="Clear search"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-xs cursor-pointer"
+            >
+              ✕
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -70,11 +128,10 @@ function Reimbursements() {
               key={tab.id}
               type="button"
               onClick={() => setActiveStatus(tab.id)}
-              className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
-                activeStatus === tab.id
-                  ? "bg-white text-[#14253e] shadow-xs"
-                  : "text-slate-500 hover:text-slate-800"
-              }`}
+              className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${activeStatus === tab.id
+                ? "bg-white text-[#14253e] shadow-xs"
+                : "text-slate-500 hover:text-slate-800"
+                }`}
             >
               {tab.label}
             </button>

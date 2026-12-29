@@ -4,29 +4,42 @@ import ForgotPassword from "../pages/Forgot-Password"
 import DashboardLayout from "../components/DashboardLayout"
 import ComingSoon from "../components/ComingSoon"
 import Overview from "../pages/Dashboard/overview"
-import Tasks from "../pages/Tasks"
+import PendingSettlements from "../pages/Settlements"
+import Drafts from "../pages/Drafts"
 import Reimbursements from "../pages/Reimbursements"
 import NewReimbursement from "../pages/Reimbursements/new"
 import Budgets from "../pages/Budgets"
 import NotFound from "../pages/NotFound"
+import SelectCompany from "../pages/SelectCompany"
 
 const router = createBrowserRouter([
-    { path: '/', element: <Navigate to="/dashboard" replace /> },
+    { path: '/', element: <Navigate to="/select-company" replace /> },
+    { path: '/select-company', element: <SelectCompany /> },
     { path: '/sign-in', element: <Signin /> },
     { path: '/forgot-password', element: <ForgotPassword /> },
     {
         element: <DashboardLayout />,
         children: [
             { path: '/dashboard', element: <Overview /> },
-            { path: '/tasks', element: <Tasks /> },
-            { path: '/reimbursements', element: <Reimbursements /> },
+            { path: '/settlements', element: <PendingSettlements /> },
+            { path: '/drafts', element: <Drafts /> },
+            {
+                path: '/reimbursements',
+                element: <Reimbursements key="reimbursement" requestType="reimbursement" />,
+            },
+            {
+                path: '/procurements',
+                element: <Reimbursements key="procurement" requestType="procurement" />,
+            },
+            {
+                path: '/cash-advances',
+                element: <Reimbursements key="cash-advance" requestType="cash-advance" />,
+            },
             { path: '/reimbursements/new', element: <NewReimbursement /> },
-            { path: '/invoices', element: <ComingSoon title="Invoices" /> },
             { path: '/categories', element: <ComingSoon title="Kategori Biaya" /> },
             { path: '/companies', element: <ComingSoon title="Daftar Perusahaan" /> },
             { path: '/budgets', element: <Budgets /> },
             { path: '/reporting', element: <ComingSoon title="Reporting" /> },
-            { path: '/loan', element: <ComingSoon title="Loans" /> },
         ],
     },
     { path: '*', element: <NotFound /> },
