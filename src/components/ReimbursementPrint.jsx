@@ -168,6 +168,9 @@ export function ReimbursementPrint({ reimbursement }) {
             )}
             {!isCash && <Row label="Account Number">{r.accountNumber}</Row>}
             <Row label="Recipient Name">{r.accountName}</Row>
+            {r.paymentDate && (
+              <Row label="Payment Date">{formatDate(r.paymentDate)}</Row>
+            )}
           </tbody>
         </table>
       </section>
@@ -179,24 +182,77 @@ export function ReimbursementPrint({ reimbursement }) {
             Fund Usage Report
           </h3>
           {settlement ? (
-            <table className="w-full">
-              <tbody>
-                <Row label="Funds Received">{formatCurrency(r.amount)}</Row>
-                <Row label="Amount Spent">
-                  {formatCurrency(settlement.spentAmount)}
-                </Row>
-                <Row label="Remaining Returned">
-                  {formatCurrency(settlement.remainingAmount)}
-                </Row>
-                <Row label="Attached Receipts">
-                  {settlement.receipts.map((f) => f.name).join(", ")}
-                </Row>
-                <Row label="Report Date">
-                  {formatDate(settlement.reportedAt, true)}
-                </Row>
-                {settlement.notes && <Row label="Notes">{settlement.notes}</Row>}
-              </tbody>
-            </table>
+            <>
+              <table className="w-full">
+                <tbody>
+                  <Row label="Funds Received">{formatCurrency(r.amount)}</Row>
+                  <Row label="Amount Spent">
+                    {formatCurrency(settlement.spentAmount)}
+                  </Row>
+                  {settlement.excessAmount > 0 ? (
+                    <Row label="Over Advance">
+                      {formatCurrency(settlement.excessAmount)}
+                    </Row>
+                  ) : (
+                    <Row label="Remaining Returned">
+                      {formatCurrency(settlement.remainingAmount)}
+                    </Row>
+                  )}
+                  <Row label="Attached Receipts">
+                    {settlement.receipts.map((f) => f.name).join(", ")}
+                  </Row>
+                  <Row label="Report Date">
+                    {formatDate(settlement.reportedAt, true)}
+                  </Row>
+                  {settlement.notes && <Row label="Notes">{settlement.notes}</Row>}
+                </tbody>
+              </table>
+              {Array.isArray(settlement.items) &&
+                settlement.items.length > 0 && (
+                  <table className="w-full border-collapse mt-2">
+                    <thead>
+                      <tr className="bg-slate-100 text-left">
+                        <th className="border border-slate-300 px-2 py-1.5">
+                          Item Name
+                        </th>
+                        <th className="border border-slate-300 px-2 py-1.5 text-center w-14">
+                          Qty
+                        </th>
+                        <th className="border border-slate-300 px-2 py-1.5 text-right">
+                          Est. Price
+                        </th>
+                        <th className="border border-slate-300 px-2 py-1.5 text-right">
+                          Actual Price
+                        </th>
+                        <th className="border border-slate-300 px-2 py-1.5 text-right">
+                          Actual Total
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {settlement.items.map((item, idx) => (
+                        <tr key={idx}>
+                          <td className="border border-slate-300 px-2 py-1.5">
+                            {item.name || "-"}
+                          </td>
+                          <td className="border border-slate-300 px-2 py-1.5 text-center">
+                            {item.qty}
+                          </td>
+                          <td className="border border-slate-300 px-2 py-1.5 text-right">
+                            {formatCurrency(item.estimatedUnitPrice)}
+                          </td>
+                          <td className="border border-slate-300 px-2 py-1.5 text-right">
+                            {formatCurrency(item.actualUnitPrice)}
+                          </td>
+                          <td className="border border-slate-300 px-2 py-1.5 text-right font-medium">
+                            {formatCurrency(item.actualTotal)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+            </>
           ) : (
             <p className="text-slate-500 italic py-1.5">
               Fund usage report has not been submitted yet.

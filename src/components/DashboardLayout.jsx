@@ -180,7 +180,7 @@ function DashboardLayout() {
     }
   };
 
-  const decide = (id, notes, decision, file) => {
+  const decide = (id, notes, decision, file, paymentDate) => {
     const userRole = user?.role;
     if (!userRole || userRole === "staff") return;
 
@@ -205,6 +205,7 @@ function DashboardLayout() {
             approver: user?.name,
             approvedAt: new Date().toISOString(),
             notes,
+            ...(decision === "approve" && paymentDate ? { paymentDate } : {}),
             ...(file
               ? {
                 attachment: {
@@ -244,6 +245,7 @@ function DashboardLayout() {
           ...r,
           approvals: updatedApprovals,
           status: allCompletedAfter ? "approved" : r.status,
+          ...(paymentDate ? { paymentDate } : {}),
         };
       })
     );
@@ -412,6 +414,7 @@ function DashboardLayout() {
 
       {selectedReimbursement && (
         <ReimbursementDetailModal
+          key={selectedReimbursement.id}
           reimbursement={selectedReimbursement}
           onClose={() => setSelectedReimbursement(null)}
           onSettle={
@@ -422,7 +425,8 @@ function DashboardLayout() {
           }
           onApprove={
             canApproveThisReimbursement(selectedReimbursement)
-              ? (id, notes, file) => decide(id, notes, "approve", file)
+              ? (id, notes, file, paymentDate) =>
+                  decide(id, notes, "approve", file, paymentDate)
               : undefined
           }
           onReject={

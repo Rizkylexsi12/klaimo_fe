@@ -1,6 +1,23 @@
 import { useRef, useState } from "react";
 
 const MAX_SIZE_MB = 5;
+const ACCEPTED_TYPES = ["application/pdf", "image/jpeg", "image/png"];
+const ACCEPTED_EXTENSIONS = [".pdf", ".jpg", ".jpeg", ".png"];
+
+function getFileBadge(file) {
+  const lowerName = file.name.toLowerCase();
+  if (file.type === "image/png" || lowerName.endsWith(".png")) {
+    return { label: "PNG", className: "bg-blue-50 text-blue-600" };
+  }
+  if (
+    file.type === "image/jpeg" ||
+    lowerName.endsWith(".jpg") ||
+    lowerName.endsWith(".jpeg")
+  ) {
+    return { label: "JPG", className: "bg-emerald-50 text-emerald-600" };
+  }
+  return { label: "PDF", className: "bg-red-50 text-red-600" };
+}
 
 function formatSize(bytes) {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
@@ -14,12 +31,13 @@ function PdfUpload({ label, file, onChange, required = false }) {
 
   const handleFile = (selected) => {
     if (!selected) return;
-    const isPdf =
-      selected.type === "application/pdf" ||
-      selected.name.toLowerCase().endsWith(".pdf");
+    const lowerName = selected.name.toLowerCase();
+    const isAllowed =
+      ACCEPTED_TYPES.includes(selected.type) ||
+      ACCEPTED_EXTENSIONS.some((ext) => lowerName.endsWith(ext));
 
-    if (!isPdf) {
-      setError("File must be in PDF format");
+    if (!isAllowed) {
+      setError("File must be in PDF, JPG, or PNG format");
       return;
     }
     if (selected.size > MAX_SIZE_MB * 1024 * 1024) {
@@ -46,26 +64,35 @@ function PdfUpload({ label, file, onChange, required = false }) {
       )}
 
       {file ? (
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-3">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="shrink-0 w-9 h-9 rounded-lg bg-red-50 text-red-600 text-[10px] font-bold flex items-center justify-center">
-              PDF
+        (() => {
+          const badge = getFileBadge(file);
+          return (
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div
+                  className={`shrink-0 w-9 h-9 rounded-lg text-[10px] font-bold flex items-center justify-center ${badge.className}`}
+                >
+                  {badge.label}
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-slate-900 truncate">
+                    {file.name}
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    {formatSize(file.size)}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={handleRemove}
+                className="shrink-0 text-xs font-medium text-red-600 hover:text-red-700 cursor-pointer"
+              >
+                Remove
+              </button>
             </div>
-            <div className="min-w-0">
-              <p className="text-sm font-medium text-slate-900 truncate">
-                {file.name}
-              </p>
-              <p className="text-xs text-slate-500">{formatSize(file.size)}</p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={handleRemove}
-            className="shrink-0 text-xs font-medium text-red-600 hover:text-red-700 cursor-pointer"
-          >
-            Remove
-          </button>
-        </div>
+          );
+        })()
       ) : (
         <div
           onClick={() => inputRef.current?.click()}
@@ -90,7 +117,7 @@ function PdfUpload({ label, file, onChange, required = false }) {
             or drag and drop here
           </p>
           <p className="text-xs text-slate-500 mt-1">
-            PDF, max {MAX_SIZE_MB} MB
+            PDF, JPG, or PNG, max {MAX_SIZE_MB} MB
           </p>
         </div>
       )}
@@ -98,9 +125,12 @@ function PdfUpload({ label, file, onChange, required = false }) {
       <input
         ref={inputRef}
         type="file"
-        accept="application/pdf,.pdf"
+        accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png"
         className="hidden"
-        onChange={(e) => handleFile(e.target.files?.[0])}
+        onChange={(e) => {
+          handleFile(e.target.files?.[0]);
+          e.target.value = "";
+        }}
       />
 
       {error && <p className="text-xs text-red-500 mt-1.5">{error}</p>}

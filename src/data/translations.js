@@ -65,6 +65,7 @@ export const translations = {
     approve: "Approve",
     reject: "Reject",
     submitRequest: "Submit Request",
+    exportXlsx: "Export XLSX",
 
     // Company Selection
     selectCompanyTitle: "Select Company",
@@ -138,6 +139,7 @@ export const translations = {
     approve: "Setujui",
     reject: "Tolak",
     submitRequest: "Kirim Pengajuan",
+    exportXlsx: "Export XLSX",
 
     // Company Selection
     selectCompanyTitle: "Pilih Perusahaan",

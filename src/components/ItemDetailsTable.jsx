@@ -1,7 +1,18 @@
-import { formatCurrency } from "../utils/formatCurrency";
+import {
+  formatCurrency,
+  formatIdrInput,
+  handleIdrInputChange,
+} from "../utils/formatCurrency";
 import Button from "./Button";
 
-export function ItemDetailsTable({ items = [], onChange }) {
+export function ItemDetailsTable({
+  items = [],
+  onChange,
+  priceLabel = "Unit Price",
+  totalLabel = "Total Price",
+  required = true,
+  error = "",
+}) {
   const handleItemChange = (index, field, value) => {
     onChange(
       items.map((item, idx) =>
@@ -22,6 +33,7 @@ export function ItemDetailsTable({ items = [], onChange }) {
     <div className="space-y-2">
       <label className="block text-sm font-medium text-slate-700">
         Item Details
+        {required && <span className="text-red-500"> *</span>}
       </label>
 
       <div className="overflow-x-auto rounded-xl border border-slate-200">
@@ -31,8 +43,8 @@ export function ItemDetailsTable({ items = [], onChange }) {
               <th className="px-3 py-2.5 w-10 text-center">No</th>
               <th className="px-3 py-2.5 min-w-[160px]">Item Name</th>
               <th className="px-3 py-2.5 w-24">Qty</th>
-              <th className="px-3 py-2.5 min-w-[140px]">Unit Price</th>
-              <th className="px-3 py-2.5 min-w-[140px]">Total Price</th>
+              <th className="px-3 py-2.5 min-w-[140px]">{priceLabel}</th>
+              <th className="px-3 py-2.5 min-w-[140px]">{totalLabel}</th>
               <th className="px-3 py-2.5 w-12"></th>
             </tr>
           </thead>
@@ -53,6 +65,7 @@ export function ItemDetailsTable({ items = [], onChange }) {
                         handleItemChange(idx, "name", e.target.value)
                       }
                       placeholder="Item name"
+                      required={required}
                       className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm focus:border-indigo-600 focus:outline-none"
                     />
                   </td>
@@ -68,6 +81,7 @@ export function ItemDetailsTable({ items = [], onChange }) {
                           e.target.value.replace(/\D/g, "")
                         )
                       }
+                      required={required}
                       className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm focus:border-indigo-600 focus:outline-none"
                     />
                   </td>
@@ -75,15 +89,14 @@ export function ItemDetailsTable({ items = [], onChange }) {
                     <input
                       type="text"
                       inputMode="numeric"
-                      value={item.unitPrice}
+                      value={formatIdrInput(item.unitPrice)}
                       onChange={(e) =>
-                        handleItemChange(
-                          idx,
-                          "unitPrice",
-                          e.target.value.replace(/\D/g, "")
+                        handleIdrInputChange(e, (unitPrice) =>
+                          handleItemChange(idx, "unitPrice", unitPrice)
                         )
                       }
                       placeholder="0"
+                      required={required}
                       className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm focus:border-indigo-600 focus:outline-none"
                     />
                   </td>
@@ -112,6 +125,7 @@ export function ItemDetailsTable({ items = [], onChange }) {
       <Button type="button" variant="outline" fullWidth onClick={addItem}>
         + Add Item
       </Button>
+      {error && <p className="text-xs text-red-500">{error}</p>}
     </div>
   );
 }

@@ -4,6 +4,11 @@ import PdfUpload from "./PdfUpload";
 import ItemDetailsTable from "./ItemDetailsTable";
 import { companies } from "../data/companies";
 import { useLanguage } from "../contexts/LanguageContext";
+import { formatCurrency } from "../utils/formatCurrency";
+import {
+  calculateItemsTotal,
+  validateItemDetails,
+} from "../utils/validateItems";
 
 export function ReimbursementForm({
   onSubmit,
@@ -20,7 +25,6 @@ export function ReimbursementForm({
     typeExpense: initialData?.typeExpense || "operational",
     underPT: defaultCompany || initialData?.underPT || "pt-klaimo-indonesia",
     department: initialData?.department || "marketing-sales",
-    amount: initialData?.amount || "",
     accountType: initialData?.accountType || "transfer",
     bankName: initialData?.bankName || user?.bankName || "",
     accountNumber: initialData?.accountNumber || user?.accountNumber || "",
@@ -32,19 +36,20 @@ export function ReimbursementForm({
   });
 
   const [attachment, setAttachment] = useState(null);
-  const budget = budgets?.find((b) => b.category === formData.category);
-  const exceedsBudget =
-    budget && Number(formData.amount) > budget.remaining;
   const [attachmentError, setAttachmentError] = useState("");
+  const [itemsError, setItemsError] = useState("");
   const [items, setItems] = useState(
     Array.isArray(initialData?.items) && initialData.items.length > 0
       ? initialData.items.map(({ name, qty, unitPrice }) => ({
-          name: name || "",
-          qty: qty ?? 1,
-          unitPrice: unitPrice ?? "",
-        }))
+        name: name || "",
+        qty: qty ?? 1,
+        unitPrice: unitPrice ?? "",
+      }))
       : [{ name: "", qty: 1, unitPrice: "" }]
   );
+  const itemsTotal = calculateItemsTotal(items);
+  const budget = budgets?.find((b) => b.category === formData.category);
+  const exceedsBudget = budget && itemsTotal > budget.remaining;
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -53,15 +58,21 @@ export function ReimbursementForm({
 
   const handleFormSubmit = (e) => {
     e.preventDefault();
-    if (!formData.amount || !formData.description) return;
+    const itemValidationError = validateItemDetails(items);
+    if (itemValidationError) {
+      setItemsError(itemValidationError);
+      return;
+    }
+    if (itemsTotal <= 0 || !formData.description) return;
     if (exceedsBudget) return;
     if (!attachment) {
-      setAttachmentError("Invoice attachment (PDF) is required");
+      setAttachmentError("Invoice attachment (PDF/JPG/PNG) is required");
       return;
     }
 
     onSubmit({
       ...formData,
+      amount: String(itemsTotal),
       draftId: initialData?.id,
       items: items.map((item) => ({
         ...item,
@@ -157,27 +168,6 @@ export function ReimbursementForm({
 
         <div>
           <label className="block text-sm font-medium text-slate-700 mb-1.5">
-            Amount (IDR)
-          </label>
-          <input
-            type="text"
-            inputMode="numeric"
-            name="amount"
-            value={formData.amount}
-            onChange={(e) =>
-              setFormData((prev) => ({
-                ...prev,
-                amount: e.target.value.replace(/\D/g, ""),
-              }))
-            }
-            placeholder="e.g. 350000"
-            className={inputClass}
-            required
-          />
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium text-slate-700 mb-1.5">
             Invoice Number
           </label>
           <input
@@ -188,20 +178,6 @@ export function ReimbursementForm({
             placeholder="INV-2026-XXXX"
             className={inputClass}
             required
-          />
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium text-slate-700 mb-1.5">
-            Transaction Date
-          </label>
-          <input
-            type="date"
-            name="date"
-            value={formData.date}
-            onChange={handleChange}
-            className={`${inputClass} disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed`}
-            disabled
           />
         </div>
 
@@ -314,12 +290,37 @@ export function ReimbursementForm({
         </div>
 
         <div className="sm:col-span-2">
-          <ItemDetailsTable items={items} onChange={setItems} />
+          <ItemDetailsTable
+            items={items}
+            onChange={(nextItems) => {
+              setItems(nextItems);
+              if (itemsError) setItemsError("");
+            }}
+            required
+            error={itemsError}
+          />
+        </div>
+
+        <div className="sm:col-span-2">
+          <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+            <span className="text-sm font-medium text-slate-700">
+              Requested Amount (IDR)
+            </span>
+            <span className="text-base font-bold text-slate-900">
+              {formatCurrency(itemsTotal)}
+            </span>
+          </div>
+          {exceedsBudget && (
+            <p className="text-xs text-red-500 mt-1.5">
+              Amount exceeds remaining category budget (
+              {formatCurrency(budget.remaining)})
+            </p>
+          )}
         </div>
 
         <div className="sm:col-span-2">
           <PdfUpload
-            label="Invoice / Receipt Attachment (PDF)"
+            label="Invoice / Receipt Attachment (PDF/JPG/PNG)"
             required
             file={attachment}
             onChange={(f) => {
@@ -341,6 +342,7 @@ export function ReimbursementForm({
             onClick={() =>
               onSaveDraft({
                 ...formData,
+                amount: String(itemsTotal),
                 items,
                 type: "reimbursement",
                 id: initialData?.id,

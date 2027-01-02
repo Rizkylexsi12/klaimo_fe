@@ -117,12 +117,16 @@ export function ApprovalProgressLine({ approvals = [], compact = false }) {
         })}
       </div>
 
-      {/* Detailed Notes List (when in modal / non-compact mode and any step has notes/approver/attachment) */}
+      {/* Detailed Notes List (when in modal / non-compact mode and any step has notes/approver/attachment/paymentDate) */}
       {!compact &&
-        approvals.some((s) => s.notes || s.approvedAt || s.attachment) && (
+        approvals.some(
+          (s) => s.notes || s.approvedAt || s.attachment || s.paymentDate
+        ) && (
         <div className="mt-5 space-y-2 border-t border-slate-100 pt-4">
           {approvals
-            .filter((s) => s.notes || s.approver || s.attachment)
+            .filter(
+              (s) => s.notes || s.approver || s.attachment || s.paymentDate
+            )
             .map((step) => (
               <div
                 key={step.role}
@@ -134,6 +138,14 @@ export function ApprovalProgressLine({ approvals = [], compact = false }) {
                   </span>
                   {step.approver && (
                     <span className="text-slate-500"> • {step.approver}</span>
+                  )}
+                  {step.paymentDate && (
+                    <p className="text-slate-600 mt-0.5">
+                      Payment Date:{" "}
+                      <span className="font-medium text-slate-800">
+                        {step.paymentDate}
+                      </span>
+                    </p>
                   )}
                   {step.notes && (
                     <p className="text-slate-600 italic mt-0.5">

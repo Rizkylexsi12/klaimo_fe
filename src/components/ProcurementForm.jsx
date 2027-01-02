@@ -3,6 +3,10 @@ import Button from "./Button";
 import PdfUpload from "./PdfUpload";
 import ItemDetailsTable from "./ItemDetailsTable";
 import { formatCurrency } from "../utils/formatCurrency";
+import {
+  calculateItemsTotal,
+  validateItemDetails,
+} from "../utils/validateItems";
 import { companies } from "../data/companies";
 import { useLanguage } from "../contexts/LanguageContext";
 
@@ -29,6 +33,7 @@ export function ProcurementForm({
     description: initialData?.description || "",
   });
   const [attachment, setAttachment] = useState(null);
+  const [itemsError, setItemsError] = useState("");
   const [items, setItems] = useState(
     Array.isArray(initialData?.items) && initialData.items.length > 0
       ? initialData.items.map(({ name, qty, unitPrice }) => ({
@@ -38,11 +43,7 @@ export function ProcurementForm({
         }))
       : [{ name: "", qty: 1, unitPrice: "" }]
   );
-  const itemsTotal = items.reduce(
-    (sum, item) =>
-      sum + (Number(item.qty) || 0) * (Number(item.unitPrice) || 0),
-    0
-  );
+  const itemsTotal = calculateItemsTotal(items);
   const budget = budgets?.find((b) => b.category === formData.category);
   const exceedsBudget = budget && itemsTotal > budget.remaining;
 
@@ -53,6 +54,11 @@ export function ProcurementForm({
 
   const handleFormSubmit = (e) => {
     e.preventDefault();
+    const itemValidationError = validateItemDetails(items);
+    if (itemValidationError) {
+      setItemsError(itemValidationError);
+      return;
+    }
     if (!formData.vendorName?.trim() || itemsTotal <= 0 || !formData.description)
       return;
     if (exceedsBudget) return;
@@ -258,21 +264,37 @@ export function ProcurementForm({
         </div>
 
         <div className="sm:col-span-2">
-          <ItemDetailsTable items={items} onChange={setItems} />
+          <ItemDetailsTable
+            items={items}
+            onChange={(nextItems) => {
+              setItems(nextItems);
+              if (itemsError) setItemsError("");
+            }}
+            required
+            error={itemsError}
+          />
         </div>
 
-        <div className="sm:col-span-2 flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
-          <span className="text-sm font-medium text-slate-700">
-            Total Price
-          </span>
-          <span className="text-base font-bold text-slate-900">
-            {formatCurrency(itemsTotal)}
-          </span>
+        <div className="sm:col-span-2">
+          <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+            <span className="text-sm font-medium text-slate-700">
+              Total Price
+            </span>
+            <span className="text-base font-bold text-slate-900">
+              {formatCurrency(itemsTotal)}
+            </span>
+          </div>
+          {exceedsBudget && (
+            <p className="text-xs text-red-500 mt-1.5">
+              Amount exceeds remaining category budget (
+              {formatCurrency(budget.remaining)})
+            </p>
+          )}
         </div>
 
         <div className="sm:col-span-2">
           <PdfUpload
-            label="Quotation / Vendor Invoice (PDF, optional)"
+            label="Quotation / Vendor Invoice (PDF/JPG/PNG, optional)"
             file={attachment}
             onChange={setAttachment}
           />
@@ -287,6 +309,7 @@ export function ProcurementForm({
             onClick={() =>
               onSaveDraft({
                 ...formData,
+                amount: String(itemsTotal),
                 items,
                 type: "procurement",
                 id: initialData?.id,

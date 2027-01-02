@@ -19,10 +19,42 @@ export function ReimbursementDetailModal({
   onReject,
   onSettle,
 }) {
+  const today = new Date().toISOString().split("T")[0];
   const [notes, setNotes] = useState("");
   const [approvalFile, setApprovalFile] = useState(null);
+  const [approvalFileError, setApprovalFileError] = useState("");
+  const [paymentDate, setPaymentDate] = useState(today);
+  const [paymentDateError, setPaymentDateError] = useState("");
 
   if (!reimbursement) return null;
+
+  const currentApproval = reimbursement.approvals?.find(
+    (a) => a.status === "current"
+  );
+  const isCashierStage =
+    currentApproval?.role === "cashier_tunai" ||
+    currentApproval?.role === "cashier_non_tunai";
+
+  const handleApproveClick = () => {
+    if (isCashierStage) {
+      let hasError = false;
+      if (!paymentDate) {
+        setPaymentDateError("Payment date is required");
+        hasError = true;
+      }
+      if (!approvalFile) {
+        setApprovalFileError("Proof of transfer (PDF/JPG/PNG) is required");
+        hasError = true;
+      }
+      if (hasError) return;
+    }
+    onApprove(
+      reimbursement.id,
+      notes,
+      approvalFile,
+      isCashierStage ? paymentDate : undefined
+    );
+  };
 
   const isProcurement = reimbursement.type === "procurement";
   const isCashAdvance = reimbursement.type === "cash-advance";
@@ -175,6 +207,14 @@ export function ReimbursementDetailModal({
                     })`}
                 </p>
               </div>
+              {reimbursement.paymentDate && (
+                <div>
+                  <p className="text-muted-foreground">Payment Date</p>
+                  <p className="font-medium text-slate-900">
+                    {reimbursement.paymentDate}
+                  </p>
+                </div>
+              )}
               <div>
                 <p className="text-muted-foreground">Description</p>
                 <p className="font-medium text-slate-900 mt-0.5">
@@ -212,10 +252,10 @@ export function ReimbursementDetailModal({
                         <th className="px-3 py-2.5">Item Name</th>
                         <th className="px-3 py-2.5 w-16 text-center">Qty</th>
                         <th className="px-3 py-2.5 text-right whitespace-nowrap">
-                          Unit Price
+                          {isCashAdvance ? "Estimated Price" : "Unit Price"}
                         </th>
                         <th className="px-3 py-2.5 text-right whitespace-nowrap">
-                          Total Price
+                          {isCashAdvance ? "Estimated Total" : "Total Price"}
                         </th>
                       </tr>
                     </thead>
@@ -284,12 +324,86 @@ export function ReimbursementDetailModal({
                       </p>
                     </div>
                     <div className="rounded-xl bg-white border border-slate-200 p-2.5">
-                      <p className="text-slate-500">Remaining Returned</p>
-                      <p className="font-bold text-emerald-700 mt-0.5">
-                        {formatCurrency(settlement.remainingAmount)}
+                      <p className="text-slate-500">
+                        {settlement.excessAmount > 0
+                          ? "Over Advance"
+                          : "Remaining Returned"}
+                      </p>
+                      <p
+                        className={`font-bold mt-0.5 ${
+                          settlement.excessAmount > 0
+                            ? "text-red-600"
+                            : "text-emerald-700"
+                        }`}
+                      >
+                        {formatCurrency(
+                          settlement.excessAmount > 0
+                            ? settlement.excessAmount
+                            : settlement.remainingAmount
+                        )}
                       </p>
                     </div>
                   </div>
+                  {Array.isArray(settlement.items) &&
+                    settlement.items.length > 0 && (
+                      <div className="overflow-x-auto rounded-xl border border-emerald-200/80 bg-white">
+                        <table className="w-full text-sm text-left">
+                          <thead className="bg-slate-50 text-xs text-slate-500 uppercase border-b border-slate-200">
+                            <tr>
+                              <th className="px-3 py-2 w-10 text-center">No</th>
+                              <th className="px-3 py-2">Item Name</th>
+                              <th className="px-3 py-2 w-14 text-center">Qty</th>
+                              <th className="px-3 py-2 text-right whitespace-nowrap">
+                                Est. Price
+                              </th>
+                              <th className="px-3 py-2 text-right whitespace-nowrap">
+                                Actual Price
+                              </th>
+                              <th className="px-3 py-2 text-right whitespace-nowrap">
+                                Actual Total
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-200">
+                            {settlement.items.map((item, idx) => (
+                              <tr key={idx}>
+                                <td className="px-3 py-2 text-center text-slate-500 font-medium">
+                                  {idx + 1}
+                                </td>
+                                <td className="px-3 py-2 text-slate-900">
+                                  {item.name || "-"}
+                                </td>
+                                <td className="px-3 py-2 text-center text-slate-700">
+                                  {item.qty}
+                                </td>
+                                <td className="px-3 py-2 text-right text-slate-500 whitespace-nowrap">
+                                  {formatCurrency(item.estimatedUnitPrice)}
+                                </td>
+                                <td className="px-3 py-2 text-right text-slate-700 whitespace-nowrap">
+                                  {formatCurrency(item.actualUnitPrice)}
+                                </td>
+                                <td className="px-3 py-2 text-right font-medium text-slate-900 whitespace-nowrap">
+                                  {formatCurrency(item.actualTotal)}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                          <tfoot className="bg-slate-50 border-t border-slate-200">
+                            <tr>
+                              <td
+                                colSpan={5}
+                                className="px-3 py-2 text-right font-semibold text-slate-700"
+                              >
+                                Total
+                              </td>
+                              <td className="px-3 py-2 text-right font-bold text-slate-900 whitespace-nowrap">
+                                {formatCurrency(settlement.spentAmount)}
+                              </td>
+                            </tr>
+                          </tfoot>
+                        </table>
+                      </div>
+                    )}
                   <ul className="text-sm space-y-1">
                     {settlement.receipts.map((f, idx) => (
                       <li key={`${f.name}-${idx}`}>
@@ -345,11 +459,51 @@ export function ReimbursementDetailModal({
                   placeholder="Add approval notes or rejection reason..."
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-600 focus:outline-none"
                 />
-                <PdfUpload
-                  label="Document Attachment (PDF, Optional)"
-                  file={approvalFile}
-                  onChange={setApprovalFile}
-                />
+                {isCashierStage && (
+                  <div>
+                    <label
+                      htmlFor="cashier-payment-date"
+                      className="block text-sm font-medium text-slate-700 mb-1.5"
+                    >
+                      Payment Date <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      id="cashier-payment-date"
+                      type="date"
+                      value={paymentDate}
+                      onChange={(e) => {
+                        setPaymentDate(e.target.value);
+                        if (paymentDateError) setPaymentDateError("");
+                      }}
+                      className="w-full h-[42px] rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
+                    />
+                    {paymentDateError && (
+                      <p className="text-xs text-red-500 mt-1">
+                        {paymentDateError}
+                      </p>
+                    )}
+                  </div>
+                )}
+                <div>
+                  <PdfUpload
+                    label={
+                      isCashierStage
+                        ? "Proof of Transfer (PDF/JPG/PNG)"
+                        : "Document Attachment (PDF/JPG/PNG, Optional)"
+                    }
+                    required={isCashierStage}
+                    file={approvalFile}
+                    onChange={(file) => {
+                      setApprovalFile(file);
+                      if (file && approvalFileError) setApprovalFileError("");
+                    }}
+                  />
+                  {approvalFileError && (
+                    <p className="text-xs text-red-500 mt-1.5">
+                      {approvalFileError}
+                    </p>
+                  )}
+                </div>
                 <div className="flex justify-end gap-2">
                   {onReject && (
                     <Button
@@ -361,9 +515,7 @@ export function ReimbursementDetailModal({
                     </Button>
                   )}
                   {onApprove && (
-                    <Button onClick={() => onApprove(reimbursement.id, notes, approvalFile)}>
-                      Approve
-                    </Button>
+                    <Button onClick={handleApproveClick}>Approve</Button>
                   )}
                 </div>
               </div>

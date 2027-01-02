@@ -1,6 +1,11 @@
 import { useState } from "react";
 import { useOutletContext } from "react-router";
-import { formatCurrency } from "../../utils/formatCurrency";
+import {
+  formatCurrency,
+  formatIdrInput,
+  handleIdrInputChange,
+  parseIdrInput,
+} from "../../utils/formatCurrency";
 import Button from "../../components/Button";
 
 function Budgets() {
@@ -13,7 +18,7 @@ function Budgets() {
 
   const startEdit = (row) => {
     setEditingId(row.category);
-    setDraft(String(row.limit));
+    setDraft(parseIdrInput(row.limit));
     setError("");
   };
 
@@ -112,10 +117,10 @@ function Budgets() {
                   (isEditing ? (
                     <div className="flex items-center gap-2">
                       <input
-                        type="number"
-                        min="0"
-                        value={draft}
-                        onChange={(e) => setDraft(e.target.value)}
+                        type="text"
+                        inputMode="numeric"
+                        value={formatIdrInput(draft)}
+                        onChange={(e) => handleIdrInputChange(e, setDraft)}
                         autoFocus
                         className="w-40 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
                       />

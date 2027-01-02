@@ -2,6 +2,8 @@ import { useState } from "react";
 import { useOutletContext } from "react-router";
 import { ReimbursementList } from "../../components/ReimbursementList";
 import { useLanguage } from "../../contexts/LanguageContext";
+import { Download } from "../../components/Icons";
+import { exportReimbursementsToXlsx } from "../../utils/exportXlsx";
 
 const STATUS_TABS = [
   { id: "all", label: "All" },
@@ -25,7 +27,7 @@ const REQUEST_TYPE_META = {
 
 function Reimbursements({ requestType = "reimbursement" }) {
   const { t } = useLanguage();
-  const { reimbursements, onSelect } = useOutletContext();
+  const { reimbursements, onSelect, company, user } = useOutletContext();
   const [activeStatus, setActiveStatus] = useState("all");
   const [sortBy, setSortBy] = useState("newest");
   const [startDate, setStartDate] = useState("");
@@ -72,6 +74,14 @@ function Reimbursements({ requestType = "reimbursement" }) {
     return 0;
   });
 
+  const handleExportXlsx = () => {
+    exportReimbursementsToXlsx(items, {
+      requestType,
+      companyName: company?.name,
+      exportedBy: user?.name || user?.email || "-",
+    });
+  };
+
   return (
     <div>
       <div className="mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
@@ -87,37 +97,49 @@ function Reimbursements({ requestType = "reimbursement" }) {
           </p>
         </div>
 
-        <div className="relative w-full sm:w-72">
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-          >
-            <circle cx="11" cy="11" r="8" />
-            <path d="m21 21-4.3-4.3" />
-          </svg>
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={t("searchPlaceholder")}
-            className="w-full rounded-xl border border-slate-300 bg-white pl-9 pr-8 py-2 text-xs text-slate-700 placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
-          />
-          {search && (
-            <button
-              type="button"
-              onClick={() => setSearch("")}
-              aria-label="Clear search"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-xs cursor-pointer"
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+          <div className="relative w-full sm:w-72">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
             >
-              ✕
-            </button>
-          )}
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3" />
+            </svg>
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={t("searchPlaceholder")}
+              className="w-full rounded-xl border border-slate-300 bg-white pl-9 pr-8 py-2 text-xs text-slate-700 placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/20"
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch("")}
+                aria-label="Clear search"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-xs cursor-pointer"
+              >
+                ✕
+              </button>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={handleExportXlsx}
+            disabled={items.length === 0}
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+          >
+            <Download className="w-4 h-4" />
+            {t("exportXlsx")}
+          </button>
         </div>
       </div>
 

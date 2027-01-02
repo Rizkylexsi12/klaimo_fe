@@ -4,6 +4,11 @@ import PdfUpload from "./PdfUpload";
 import ItemDetailsTable from "./ItemDetailsTable";
 import { companies } from "../data/companies";
 import { useLanguage } from "../contexts/LanguageContext";
+import { formatCurrency } from "../utils/formatCurrency";
+import {
+  calculateItemsTotal,
+  validateItemDetails,
+} from "../utils/validateItems";
 
 export function CashAdvanceForm({
   onSubmit,
@@ -19,7 +24,6 @@ export function CashAdvanceForm({
     category: initialData?.category || "office",
     underPT: defaultCompany || initialData?.underPT || "pt-klaimo-indonesia",
     department: initialData?.department || "marketing-sales",
-    amount: initialData?.amount || "",
     neededDate: initialData?.neededDate || today,
     accountType: initialData?.accountType || "transfer",
     bankName: initialData?.bankName || user?.bankName || "",
@@ -28,6 +32,7 @@ export function CashAdvanceForm({
     description: initialData?.description || "",
   });
   const [attachment, setAttachment] = useState(null);
+  const [itemsError, setItemsError] = useState("");
   const [items, setItems] = useState(
     Array.isArray(initialData?.items) && initialData.items.length > 0
       ? initialData.items.map(({ name, qty, unitPrice }) => ({
@@ -37,9 +42,9 @@ export function CashAdvanceForm({
         }))
       : [{ name: "", qty: 1, unitPrice: "" }]
   );
+  const itemsTotal = calculateItemsTotal(items);
   const budget = budgets?.find((b) => b.category === formData.category);
-  const exceedsBudget =
-    budget && Number(formData.amount) > budget.remaining;
+  const exceedsBudget = budget && itemsTotal > budget.remaining;
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -48,11 +53,17 @@ export function CashAdvanceForm({
 
   const handleFormSubmit = (e) => {
     e.preventDefault();
-    if (!formData.amount || !formData.description) return;
+    const itemValidationError = validateItemDetails(items);
+    if (itemValidationError) {
+      setItemsError(itemValidationError);
+      return;
+    }
+    if (itemsTotal <= 0 || !formData.description) return;
     if (exceedsBudget) return;
 
     onSubmit({
       ...formData,
+      amount: String(itemsTotal),
       draftId: initialData?.id,
       items: items.map((item) => ({
         ...item,
@@ -154,25 +165,6 @@ export function CashAdvanceForm({
           />
         </div>
 
-        <div className="sm:col-span-2">
-          <label className={labelClass}>Requested Amount (IDR)</label>
-          <input
-            type="text"
-            inputMode="numeric"
-            name="amount"
-            value={formData.amount}
-            onChange={(e) =>
-              setFormData((prev) => ({
-                ...prev,
-                amount: e.target.value.replace(/\D/g, ""),
-              }))
-            }
-            placeholder="e.g. 5000000"
-            className={inputClass}
-            required
-          />
-        </div>
-
         <div>
           <label className={labelClass}>Payment Method</label>
           <select
@@ -258,12 +250,39 @@ export function CashAdvanceForm({
         </div>
 
         <div className="sm:col-span-2">
-          <ItemDetailsTable items={items} onChange={setItems} />
+          <ItemDetailsTable
+            items={items}
+            onChange={(nextItems) => {
+              setItems(nextItems);
+              if (itemsError) setItemsError("");
+            }}
+            priceLabel="Estimated Price"
+            totalLabel="Estimated Total"
+            required
+            error={itemsError}
+          />
+        </div>
+
+        <div className="sm:col-span-2">
+          <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+            <span className="text-sm font-medium text-slate-700">
+              Requested Amount (IDR)
+            </span>
+            <span className="text-base font-bold text-slate-900">
+              {formatCurrency(itemsTotal)}
+            </span>
+          </div>
+          {exceedsBudget && (
+            <p className="text-xs text-red-500 mt-1.5">
+              Amount exceeds remaining category budget (
+              {formatCurrency(budget.remaining)})
+            </p>
+          )}
         </div>
 
         <div className="sm:col-span-2">
           <PdfUpload
-            label="Supporting Document (PDF, optional)"
+            label="Supporting Document (PDF/JPG/PNG, optional)"
             file={attachment}
             onChange={setAttachment}
           />
@@ -278,6 +297,7 @@ export function CashAdvanceForm({
             onClick={() =>
               onSaveDraft({
                 ...formData,
+                amount: String(itemsTotal),
                 items,
                 type: "cash-advance",
                 id: initialData?.id,
